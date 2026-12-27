@@ -6,7 +6,6 @@ using Org.BouncyCastle.Asn1.Nist;
 using Org.BouncyCastle.Asn1.Pkcs;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Crypto;
-using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.OpenSsl;
 using Org.BouncyCastle.Pkcs;
 using Org.BouncyCastle.Security;
@@ -39,16 +38,6 @@ internal static class X509CertUtils
         {
             throw new ArgumentException($"The distinguished name '{distinguishedName}' is malformed.", paramName, ex);
         }
-    }
-
-    /// <summary>Derives the RSA public key that pairs with an RSA private key.</summary>
-    internal static AsymmetricKeyParameter DerivePublicKey(AsymmetricKeyParameter privateKey)
-    {
-        if (privateKey is RsaPrivateCrtKeyParameters crt)
-            return new RsaKeyParameters(isPrivate: false, crt.Modulus, crt.PublicExponent);
-
-        throw new ArgumentException(
-            "The private key is not an RSA private key with the parameters required to derive its public key.");
     }
 
     /// <summary>Generates a random 128-bit non-negative certificate serial number.</summary>

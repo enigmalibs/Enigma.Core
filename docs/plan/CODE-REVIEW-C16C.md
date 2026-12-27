@@ -1,6 +1,6 @@
 # CODE-REVIEW-C16C — [Medium] Merge copy-pasted variants
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-c16c-merge-variants`
 **Run:** review/2026-12-27-review-fixes

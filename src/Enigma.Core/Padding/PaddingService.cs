@@ -1,8 +1,6 @@
 using System;
 using System.Security.Cryptography;
 using Org.BouncyCastle.Crypto;
-using Org.BouncyCastle.Crypto.Paddings;
-using Org.BouncyCastle.Security;
 
 namespace Enigma.Core.Padding;
 
@@ -37,7 +35,7 @@ public sealed class PaddingService : IPaddingService
         var paddedData = new byte[data.Length + paddingLength];
         Array.Copy(data, 0, paddedData, 0, data.Length);
 
-        var padder = CreatePadding();
+        var padder = PaddingMapper.CreatePadding(_scheme);
         padder.AddPadding(paddedData, data.Length);
 
         return paddedData;
@@ -67,7 +65,7 @@ public sealed class PaddingService : IPaddingService
         int paddingLength;
         try
         {
-            paddingLength = CreatePadding().PadCount(data);
+            paddingLength = PaddingMapper.CreatePadding(_scheme).PadCount(data);
         }
         catch (InvalidCipherTextException ex)
         {
@@ -77,25 +75,5 @@ public sealed class PaddingService : IPaddingService
         return paddingLength <= blockSize
             ? paddingLength
             : throw new CryptographicException(CorruptPaddingMessage);
-    }
-
-    // Internal seam: translate the BouncyCastle-free PaddingScheme into the concrete BouncyCastle
-    // padder. ISO 10126-2 draws its filler bytes from a secure random source, so it must be seeded
-    // before AddPadding is called; X9.23 is left with no random source so it zero-fills (matching the
-    // ported x923 known-answer vectors). PKCS#7 and ISO 7816-4 are deterministic and need no seeding.
-    private IBlockCipherPadding CreatePadding() => _scheme switch
-    {
-        PaddingScheme.Pkcs7 => new Pkcs7Padding(),
-        PaddingScheme.Iso7816 => new ISO7816d4Padding(),
-        PaddingScheme.Iso10126 => InitIso10126(),
-        PaddingScheme.X923 => new X923Padding(),
-        _ => throw new ArgumentException($"Unsupported padding scheme {_scheme}", nameof(_scheme)),
-    };
-
-    private static IBlockCipherPadding InitIso10126()
-    {
-        var padding = new ISO10126d2Padding();
-        padding.Init(new SecureRandom());
-        return padding;
     }
 }

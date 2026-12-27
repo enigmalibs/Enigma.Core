@@ -37,7 +37,7 @@ public sealed class X509CertificateService : IX509CertificateService
 
         var subject = X509CertUtils.ParseDistinguishedName(subjectDistinguishedName, nameof(subjectDistinguishedName));
         var signingKey = RequirePrivate(privateKey, nameof(privateKey));
-        var publicKey = X509CertUtils.DerivePublicKey(signingKey);
+        var publicKey = privateKey.BcPublicKey;
 
         var generator = new X509V3CertificateGenerator();
         generator.SetSerialNumber(X509CertUtils.GenerateSerialNumber(_random));
@@ -59,7 +59,7 @@ public sealed class X509CertificateService : IX509CertificateService
 
         var subject = X509CertUtils.ParseDistinguishedName(subjectDistinguishedName, nameof(subjectDistinguishedName));
         var signingKey = RequirePrivate(privateKey, nameof(privateKey));
-        var publicKey = X509CertUtils.DerivePublicKey(signingKey);
+        var publicKey = privateKey.BcPublicKey;
 
         Pkcs10CertificationRequest csr;
         try
@@ -100,7 +100,7 @@ public sealed class X509CertificateService : IX509CertificateService
         if (!X509CertUtils.IsCertificateAuthority(issuerCertificate))
             throw new ArgumentException(
                 "The issuer certificate is not a certificate authority (no CA basic constraint).", nameof(issuerCertificatePem));
-        if (!X509CertUtils.CertifiesKey(issuerCertificate, X509CertUtils.DerivePublicKey(issuerSigningKey)))
+        if (!X509CertUtils.CertifiesKey(issuerCertificate, issuerPrivateKey.BcPublicKey))
             throw new ArgumentException(
                 "The private key does not belong to the issuer certificate.", nameof(issuerPrivateKey));
 

@@ -22,7 +22,6 @@ namespace Enigma.Core.Symmetric.BlockCiphers;
 /// </remarks>
 public sealed class BlockCipherService : IBlockCipherService
 {
-    private static readonly IBlockCipherPaddingFactory PaddingFactory = new BlockCipherPaddingFactory();
     private static readonly IBlockCipherParametersFactory ParametersFactory = new BlockCipherParametersFactory();
 
     private readonly Func<IBlockCipher> _engineFactory;
@@ -202,13 +201,13 @@ public sealed class BlockCipherService : IBlockCipherService
                 var ecb = new EcbBlockCipher(engine);
                 return padding == PaddingScheme.None
                     ? new BufferedBlockCipher(ecb)
-                    : new PaddedBufferedBlockCipher(ecb, PaddingFactory.Create(padding));
+                    : new PaddedBufferedBlockCipher(ecb, PaddingMapper.CreatePadding(padding));
 
             case BlockCipherMode.Cbc:
                 var cbc = new CbcBlockCipher(engine);
                 return padding == PaddingScheme.None
                     ? new BufferedBlockCipher(cbc)
-                    : new PaddedBufferedBlockCipher(cbc, PaddingFactory.Create(padding));
+                    : new PaddedBufferedBlockCipher(cbc, PaddingMapper.CreatePadding(padding));
 
             case BlockCipherMode.Ctr:
                 return new BufferedBlockCipher(new SicBlockCipher(engine));
