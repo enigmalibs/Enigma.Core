@@ -17,6 +17,10 @@ The whole library follows one pattern: **service + factory + DI**.
   cryptographic operation.
 - A **factory** (`IHashServiceFactory`, `IBlockCipherServiceFactory`, …) creates configured service
   instances — the factory selects the algorithm/mode; the service does the work.
+- The hash, HMAC, block-cipher, stream-cipher and checksum factories have a single
+  `Create(<algorithm enum>, …)` member. Named methods (`CreateAesService`, …) are extension members over
+  it, in `<Factory>Extensions`. To add an algorithm, extend the enum, the factory's switch and the
+  extension class — never the interface.
 - Factories are plain classes: construct them with `new HashServiceFactory()`. Their `I…Factory`
   interfaces are designed to register cleanly in any `Microsoft.Extensions.DependencyInjection`
   container. Most factories are parameterless; a few compose others via constructor injection

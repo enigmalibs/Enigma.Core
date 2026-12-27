@@ -20,12 +20,17 @@ Every factory method accepts an optional `int bufferSize` parameter that
 controls the size of the read buffer used while streaming. It defaults to
 `CryptoDefaults.StreamBufferSize` (4096 bytes).
 
+To choose the algorithm at run time, pass an `HmacAlgorithm` to `Create`:
+`factory.Create(HmacAlgorithm.Sha256)` is the same as
+`factory.CreateHmacSha256Service()`.
+
 ## Key types
 
 | Type | Namespace | Role |
 |------|-----------|------|
 | `HmacServiceFactory` | `Enigma.Core.Hashing.Hmac` | Concrete factory. Implements `IHmacServiceFactory`. Create with `new`. |
 | `IHmacServiceFactory` | `Enigma.Core.Hashing.Hmac` | Factory interface. DI-friendly. |
+| `HmacAlgorithm` | `Enigma.Core.Hashing.Hmac` | The algorithms `Create` accepts. |
 | `IHmacService` | `Enigma.Core.Hashing.Hmac` | The HMAC service returned by the factory. |
 | `RandomUtils` | `Enigma.Core.Utils` | Secure random helper; use it to generate keys. |
 | `CryptoDefaults` | `Enigma.Core` | Shared defaults; `StreamBufferSize` is `4096`. |

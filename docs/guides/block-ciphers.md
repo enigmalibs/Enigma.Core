@@ -25,6 +25,8 @@ Use the ciphers marked *legacy* only to read or exchange existing data. DES is b
 
 Each factory method accepts an optional `int bufferSize = CryptoDefaults.StreamBufferSize` (4096 bytes) that sizes the internal stream-processing buffer.
 
+To choose the algorithm at run time, pass a `BlockCipherAlgorithm` to `Create`: `factory.Create(BlockCipherAlgorithm.Aes)` is the same as `factory.CreateAesService()`.
+
 The mode of operation is chosen per call via `BlockCipherMode`:
 
 | Mode | Meaning | IV/nonce | Padding |

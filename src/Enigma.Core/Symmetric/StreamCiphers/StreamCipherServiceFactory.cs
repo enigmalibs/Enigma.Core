@@ -1,3 +1,4 @@
+using System;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Engines;
 
@@ -12,14 +13,15 @@ namespace Enigma.Core.Symmetric.StreamCiphers;
 public sealed class StreamCipherServiceFactory : IStreamCipherServiceFactory
 {
     /// <inheritdoc />
-    public IStreamCipherService CreateChaCha7539Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new StreamCipherService(() => new BufferedStreamCipher(new ChaCha7539Engine()), bufferSize);
+    public IStreamCipherService Create(StreamCipherAlgorithm algorithm, int bufferSize = CryptoDefaults.StreamBufferSize)
+        => new StreamCipherService(CipherFor(algorithm), bufferSize);
 
-    /// <inheritdoc />
-    public IStreamCipherService CreateChaCha20Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new StreamCipherService(() => new BufferedStreamCipher(new ChaChaEngine()), bufferSize);
-
-    /// <inheritdoc />
-    public IStreamCipherService CreateSalsa20Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new StreamCipherService(() => new BufferedStreamCipher(new Salsa20Engine()), bufferSize);
+    // Chosen here rather than when the service first runs, so that an undefined value fails at creation.
+    private static Func<IBufferedCipher> CipherFor(StreamCipherAlgorithm algorithm) => algorithm switch
+    {
+        StreamCipherAlgorithm.ChaCha7539 => static () => new BufferedStreamCipher(new ChaCha7539Engine()),
+        StreamCipherAlgorithm.ChaCha20 => static () => new BufferedStreamCipher(new ChaChaEngine()),
+        StreamCipherAlgorithm.Salsa20 => static () => new BufferedStreamCipher(new Salsa20Engine()),
+        _ => throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm, "Unsupported stream cipher algorithm."),
+    };
 }

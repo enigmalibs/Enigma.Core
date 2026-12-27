@@ -56,12 +56,17 @@ buffer used while streaming. It defaults to `CryptoDefaults.StreamBufferSize`
 (4096 bytes) and never changes the resulting checksum. A value of zero or less
 throws `ArgumentOutOfRangeException` at creation.
 
+To choose the variant at run time, pass a `ChecksumAlgorithm` to `Create`:
+`factory.Create(ChecksumAlgorithm.Crc32C)` is the same as
+`factory.CreateCrc32CService()`.
+
 ## Key types
 
 | Type | Namespace | Role |
 |------|-----------|------|
 | `ChecksumServiceFactory` | `Enigma.Core.Checksum` | Concrete factory. Implements `IChecksumServiceFactory`. Create with `new`. |
 | `IChecksumServiceFactory` | `Enigma.Core.Checksum` | Factory interface. DI-friendly. |
+| `ChecksumAlgorithm` | `Enigma.Core.Checksum` | The variants `Create` accepts. |
 | `IChecksumService` | `Enigma.Core.Checksum` | The checksum service returned by the factory. |
 | `Crc16Service` | `Enigma.Core.Checksum` | 16-bit implementation. Created by the factory only. |
 | `Crc32Service` | `Enigma.Core.Checksum` | 32-bit implementation. Created by the factory only. |

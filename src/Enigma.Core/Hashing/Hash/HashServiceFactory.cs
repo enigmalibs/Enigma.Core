@@ -1,4 +1,5 @@
 using System;
+using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Digests;
 
 namespace Enigma.Core.Hashing.Hash;
@@ -10,30 +11,20 @@ namespace Enigma.Core.Hashing.Hash;
 public sealed class HashServiceFactory : IHashServiceFactory
 {
     /// <inheritdoc />
-    public IHashService CreateMd5Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new HashService(() => new MD5Digest(), bufferSize);
+    public IHashService Create(DigestAlgorithm algorithm, int bufferSize = CryptoDefaults.StreamBufferSize)
+        => new HashService(DigestFor(algorithm), bufferSize);
 
-    /// <inheritdoc />
-    public IHashService CreateSha1Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new HashService(() => new Sha1Digest(), bufferSize);
-
-    /// <inheritdoc />
-    public IHashService CreateSha256Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new HashService(() => new Sha256Digest(), bufferSize);
-
-    /// <inheritdoc />
-    public IHashService CreateSha512Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new HashService(() => new Sha512Digest(), bufferSize);
-
-    /// <inheritdoc />
-    public IHashService CreateSha3Service(int bitLength = 256, int bufferSize = CryptoDefaults.StreamBufferSize)
+    // Chosen here rather than when the service first runs, so that an undefined value fails at creation.
+    private static Func<IDigest> DigestFor(DigestAlgorithm algorithm) => algorithm switch
     {
-        // FIPS 202 defines SHA-3 only for these four output sizes. Validate here (not inside the read
-        // loop) so the error surfaces at creation with a clear parameter name.
-        if (bitLength is not (224 or 256 or 384 or 512))
-            throw new ArgumentException(
-                "SHA-3 output size must be one of 224, 256, 384 or 512 bits.", nameof(bitLength));
-
-        return new HashService(() => new Sha3Digest(bitLength), bufferSize);
-    }
+        DigestAlgorithm.Sha256 => static () => new Sha256Digest(),
+        DigestAlgorithm.Sha512 => static () => new Sha512Digest(),
+        DigestAlgorithm.Sha3_224 => static () => new Sha3Digest(224),
+        DigestAlgorithm.Sha3_256 => static () => new Sha3Digest(256),
+        DigestAlgorithm.Sha3_384 => static () => new Sha3Digest(384),
+        DigestAlgorithm.Sha3_512 => static () => new Sha3Digest(512),
+        DigestAlgorithm.Sha1 => static () => new Sha1Digest(),
+        DigestAlgorithm.Md5 => static () => new MD5Digest(),
+        _ => throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm, "Unsupported hash algorithm."),
+    };
 }

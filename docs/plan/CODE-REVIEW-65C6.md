@@ -1,6 +1,6 @@
 # CODE-REVIEW-65C6 — [Low] Key factories by algorithm enum
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-65c6-enum-keyed-factories`
 **Run:** review/2026-12-27-review-fixes

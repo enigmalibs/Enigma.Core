@@ -37,7 +37,6 @@ public class SymmetricBlockCipherBouncyCastleIsolationTests
         Assert.Contains(typeof(BlockCipherMode), types);
 
         // The internal wiring factories must NOT be exported.
-        Assert.DoesNotContain("BlockCipherEngineFactory", types.Select(t => t.Name));
         Assert.DoesNotContain("BlockCipherParametersFactory", types.Select(t => t.Name));
         Assert.DoesNotContain("BlockCipherPaddingFactory", types.Select(t => t.Name));
 

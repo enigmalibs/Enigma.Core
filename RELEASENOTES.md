@@ -9,6 +9,8 @@ Changes since 2.0.0, collected here for the next release's notes.
   you need. Code that calls the service compiles unchanged, but must be recompiled.
 - `TotpServiceFactory` has a second constructor that takes the clock as a `Func<DateTimeOffset>`, so tests can
   fix the time.
+- The block-cipher, stream-cipher, hash, HMAC and checksum factories have a `Create` method that takes the
+  algorithm as an enum value, for code that chooses it at run time.
 
 ## Breaking changes
 
@@ -23,6 +25,10 @@ Changes since 2.0.0, collected here for the next release's notes.
   to the issuer certificate or that certificate is not a CA. It and `GenerateSelfSignedCertificate` also
   refuse a validity period that does not end after it starts. Each used to produce a certificate that
   could never validate.
+- `IBlockCipherServiceFactory`, `IStreamCipherServiceFactory`, `IHashServiceFactory`, `IHmacServiceFactory` and
+  `IChecksumServiceFactory` have one member, `Create`. The named methods, such as `CreateAesService`, are now
+  extension methods in the same namespace: calls compile unchanged where that namespace is imported, but must
+  be recompiled. Your own implementations and test doubles must implement `Create` instead.
 - `GenerateRsaKey` throws `ArgumentOutOfRangeException` below 2048 bits. Existing smaller keys still import
   and work.
 - `ExportPkcs12` protects the key and the certificates with AES-256-CBC and PBKDF2-HMAC-SHA256 instead of

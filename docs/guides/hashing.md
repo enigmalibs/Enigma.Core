@@ -24,12 +24,17 @@ controls the size of the read buffer used while streaming. It defaults to
 takes a leading `int bitLength` parameter (default `256`); passing anything
 other than 224, 256, 384 or 512 throws `ArgumentException`.
 
+To choose the algorithm at run time, pass a `DigestAlgorithm` to `Create`:
+`factory.Create(DigestAlgorithm.Sha256)` is the same as
+`factory.CreateSha256Service()`.
+
 ## Key types
 
 | Type | Namespace | Role |
 |------|-----------|------|
 | `HashServiceFactory` | `Enigma.Core.Hashing.Hash` | Concrete factory. Implements `IHashServiceFactory`. Create with `new`. |
 | `IHashServiceFactory` | `Enigma.Core.Hashing.Hash` | Factory interface. DI-friendly. |
+| `DigestAlgorithm` | `Enigma.Core.Hashing.Hash` | The algorithms `Create` accepts. |
 | `IHashService` | `Enigma.Core.Hashing.Hash` | The hashing service returned by the factory. |
 | `CryptoDefaults` | `Enigma.Core` | Shared defaults; `StreamBufferSize` is `4096`. |
 

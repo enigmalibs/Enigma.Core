@@ -1,3 +1,5 @@
+using System;
+
 namespace Enigma.Core.Checksum;
 
 /// <summary>
@@ -8,30 +10,15 @@ namespace Enigma.Core.Checksum;
 public sealed class ChecksumServiceFactory : IChecksumServiceFactory
 {
     /// <inheritdoc />
-    public IChecksumService CreateCrc16ArcService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new Crc16Service(CrcParameters.Crc16Arc, bufferSize);
-
-    /// <inheritdoc />
-    public IChecksumService CreateCrc16CcittFalseService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new Crc16Service(CrcParameters.Crc16CcittFalse, bufferSize);
-
-    /// <inheritdoc />
-    public IChecksumService CreateCrc16XmodemService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new Crc16Service(CrcParameters.Crc16Xmodem, bufferSize);
-
-    /// <inheritdoc />
-    public IChecksumService CreateCrc16ModbusService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new Crc16Service(CrcParameters.Crc16Modbus, bufferSize);
-
-    /// <inheritdoc />
-    public IChecksumService CreateCrc16KermitService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new Crc16Service(CrcParameters.Crc16Kermit, bufferSize);
-
-    /// <inheritdoc />
-    public IChecksumService CreateCrc32IsoHdlcService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new Crc32Service(CrcParameters.Crc32IsoHdlc, bufferSize);
-
-    /// <inheritdoc />
-    public IChecksumService CreateCrc32CService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new Crc32Service(CrcParameters.Crc32C, bufferSize);
+    public IChecksumService Create(ChecksumAlgorithm algorithm, int bufferSize = CryptoDefaults.StreamBufferSize) => algorithm switch
+    {
+        ChecksumAlgorithm.Crc16Arc => new Crc16Service(CrcParameters.Crc16Arc, bufferSize),
+        ChecksumAlgorithm.Crc16CcittFalse => new Crc16Service(CrcParameters.Crc16CcittFalse, bufferSize),
+        ChecksumAlgorithm.Crc16Xmodem => new Crc16Service(CrcParameters.Crc16Xmodem, bufferSize),
+        ChecksumAlgorithm.Crc16Modbus => new Crc16Service(CrcParameters.Crc16Modbus, bufferSize),
+        ChecksumAlgorithm.Crc16Kermit => new Crc16Service(CrcParameters.Crc16Kermit, bufferSize),
+        ChecksumAlgorithm.Crc32IsoHdlc => new Crc32Service(CrcParameters.Crc32IsoHdlc, bufferSize),
+        ChecksumAlgorithm.Crc32C => new Crc32Service(CrcParameters.Crc32C, bufferSize),
+        _ => throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm, "Unsupported checksum algorithm."),
+    };
 }
