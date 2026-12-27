@@ -1,6 +1,6 @@
 # CODE-REVIEW-4F88 — [Medium] Test the untested failure modes
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-4f88-failure-mode-tests`
 **Run:** review/2026-12-27-review-fixes
