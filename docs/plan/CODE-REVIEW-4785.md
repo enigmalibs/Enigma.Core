@@ -1,6 +1,6 @@
 # CODE-REVIEW-4785 — [Medium] Contain BouncyCastle exceptions
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-4785-contain-bc-exceptions`
 **Run:** review/2026-12-27-review-fixes

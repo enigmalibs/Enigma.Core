@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Security.Cryptography;
 using Enigma.Core.Padding;
 using Xunit;
 
@@ -65,6 +67,32 @@ public class PaddingServiceFactoryTests
         // 17 bytes is not a whole number of 16-byte blocks.
         Assert.Throws<System.ArgumentException>(() => service.Unpad(new byte[17], 16));
     }
+
+    // The last block of every case is 0x55 filler ending with the listed bytes.
+    [Theory]
+    [InlineData(PaddingScheme.Pkcs7, new byte[] { 0x00 })]          // a count of zero
+    [InlineData(PaddingScheme.Pkcs7, new byte[] { 0x11 })]          // longer than the data
+    [InlineData(PaddingScheme.Pkcs7, new byte[] { 0x07, 0x02 })]    // bytes that disagree with the count
+    [InlineData(PaddingScheme.Iso7816, new byte[] { 0x00, 0x00 })]  // no 0x80 marker before the zeros
+    [InlineData(PaddingScheme.Iso7816, new byte[] { 0x55 })]
+    [InlineData(PaddingScheme.Iso10126, new byte[] { 0x00 })]
+    [InlineData(PaddingScheme.Iso10126, new byte[] { 0x11 })]
+    [InlineData(PaddingScheme.X923, new byte[] { 0x00 })]
+    [InlineData(PaddingScheme.X923, new byte[] { 0x11 })]
+    public void Unpad_CorruptPadding_ThrowsCryptographicException(PaddingScheme scheme, byte[] tail)
+        => Assert.Throws<CryptographicException>(() => Create(scheme).Unpad(Block(16, tail), 16));
+
+    // Two blocks of data whose last byte claims 17 bytes of padding: it fits in the data, but not in one block.
+    [Theory]
+    [InlineData(PaddingScheme.Pkcs7)]
+    [InlineData(PaddingScheme.Iso10126)]
+    [InlineData(PaddingScheme.X923)]
+    public void Unpad_PaddingLongerThanOneBlock_ThrowsCryptographicException(PaddingScheme scheme)
+        => Assert.Throws<CryptographicException>(
+            () => Create(scheme).Unpad(Block(32, Enumerable.Repeat((byte)17, 17).ToArray()), 16));
+
+    private static byte[] Block(int length, byte[] tail)
+        => [.. Enumerable.Repeat((byte)0x55, length - tail.Length), .. tail];
 
     private IPaddingService Create(PaddingScheme scheme) => scheme switch
     {

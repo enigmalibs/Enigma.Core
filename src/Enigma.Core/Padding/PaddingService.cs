@@ -1,4 +1,6 @@
 using System;
+using System.Security.Cryptography;
+using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Paddings;
 using Org.BouncyCastle.Security;
 
@@ -15,6 +17,8 @@ namespace Enigma.Core.Padding;
 /// </remarks>
 public sealed class PaddingService : IPaddingService
 {
+    private const string CorruptPaddingMessage = "The padding is corrupt or was applied with a different scheme.";
+
     private readonly PaddingScheme _scheme;
 
     // Internal so only the factory (same assembly) can construct a service; the PaddingScheme -> BC
@@ -48,13 +52,31 @@ public sealed class PaddingService : IPaddingService
         if (data.Length % blockSize != 0 || data.Length < blockSize)
             throw new ArgumentException($"Invalid padded data length {data.Length}");
 
-        var padder = CreatePadding();
-        var paddingLength = padder.PadCount(data);
+        var paddingLength = CountPadding(data, blockSize);
 
         var unpaddedData = new byte[data.Length - paddingLength];
         Array.Copy(data, 0, unpaddedData, 0, data.Length - paddingLength);
 
         return unpaddedData;
+    }
+
+    // Reads the padding length off the last block. BouncyCastle only checks it against the whole array, so a count
+    // larger than one block, which no scheme can produce, is rejected here.
+    private int CountPadding(byte[] data, int blockSize)
+    {
+        int paddingLength;
+        try
+        {
+            paddingLength = CreatePadding().PadCount(data);
+        }
+        catch (InvalidCipherTextException ex)
+        {
+            throw new CryptographicException(CorruptPaddingMessage, ex);
+        }
+
+        return paddingLength <= blockSize
+            ? paddingLength
+            : throw new CryptographicException(CorruptPaddingMessage);
     }
 
     // Internal seam: translate the BouncyCastle-free PaddingScheme into the concrete BouncyCastle

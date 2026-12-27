@@ -92,5 +92,9 @@ IPaddingService x923     = padFactory.CreateX923Service();
   `None` never adds bytes.)
 - **`blockSize` range.** Valid block sizes are `1` to `255`. Values outside this range throw
   `ArgumentException`.
+- **Corrupt padding.** `Unpad` throws `CryptographicException` when the padding is not valid for
+  the scheme, and `ArgumentException` when the data is not a whole number of blocks. ISO 10126-2
+  and ANSI X9.23 only record the padding length, so many corruptions go unnoticed there: use an
+  authenticated mode (GCM) or an HMAC when tampering has to be detected.
 - **Enum vs primitives.** Pass `PaddingScheme` to the block-cipher service for ECB/CBC modes;
   use the `IPaddingService` primitives here when you need to pad or unpad a buffer yourself.

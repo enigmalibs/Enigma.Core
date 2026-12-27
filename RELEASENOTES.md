@@ -17,6 +17,10 @@ Changes since 2.0.0, collected here for the next release's notes.
 - A wrong passphrase on a PBES2-encrypted private-key PEM now always throws `CryptographicException`.
   About once in 256 attempts it used to surface as the `ArgumentException` that means "malformed PEM".
   This covers `RsaKey.ImportPrivateKeyPem` and the ML-DSA and ML-KEM PEM services.
+- `IPaddingService.Unpad` throws `CryptographicException` for corrupt padding instead of leaking a
+  BouncyCastle exception type, and now also rejects a padding length larger than one block.
+- Decoding invalid hexadecimal text throws `FormatException`, like Base64 and Base32, instead of
+  `IOException` or `IndexOutOfRangeException`.
 
 ---
 

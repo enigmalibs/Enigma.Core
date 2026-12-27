@@ -38,6 +38,20 @@ public class HexServiceTests
         Assert.Empty(decoded);
     }
 
+    [Theory]
+    [InlineData("zz")]         // outside the alphabet
+    [InlineData("0g")]
+    [InlineData("a")]          // odd number of digits
+    [InlineData("abc")]
+    [InlineData("ab\u00e9d")]  // non-ASCII
+    public void Decode_InvalidText_ThrowsFormatException(string encoded)
+        => Assert.Throws<FormatException>(() => _service.Decode(encoded));
+
+    // Same tolerance as the Base64 and Base32 decoders.
+    [Fact]
+    public void Decode_WithEmbeddedWhitespace_Succeeds()
+        => Assert.Equal([0xAB, 0xCD], _service.Decode(" ab\nC D "));
+
     [Fact]
     public void Encode_Null_Throws()
         => Assert.Throws<ArgumentNullException>(() => _service.Encode(null!));
