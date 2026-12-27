@@ -1,6 +1,6 @@
 # CODE-REVIEW-A1F7 — [High] Reject stale or foreign CRLs
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-a1f7-stale-foreign-crl`
 **Run:** review/2026-12-27-review-fixes

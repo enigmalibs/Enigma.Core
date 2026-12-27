@@ -231,12 +231,32 @@ bool trusted = certificates.ValidateChain(
 
 ### Revocation check against a CRL
 
-`IsRevoked` verifies the CRL's signature with the issuer certificate, then checks
-whether the certificate's serial number is listed. All three arguments are PEM.
+`IsRevoked` reports whether the certificate's serial number is listed in a CRL. All
+three arguments are PEM.
 
 ```csharp
 bool revoked = certificates.IsRevoked(leafPem, crlPem, caCertPem);
 ```
+
+`false` means "a usable CRL does not list this certificate". A CRL that cannot answer
+the question throws `CryptographicException` instead. The CRL must:
+
+- be signed by the key of the issuer certificate you pass;
+- be current: `thisUpdate` is not in the future and `nextUpdate` is not in the past (a
+  CRL with no `nextUpdate` is refused, because it could be replayed forever);
+- carry the same issuer name as the certificate being checked.
+
+To check against a CRL as of another moment, pass the time as a fourth argument:
+
+```csharp
+bool revokedThen = certificates.IsRevoked(leafPem, crlPem, caCertPem, signingTime);
+```
+
+**What is not checked.** `ValidateChain` never looks at revocation: a revoked
+certificate still validates there, so run both, and run `IsRevoked` for every
+certificate of the path. `IsRevoked` in turn trusts the issuer certificate as given.
+Delta, indirect and partitioned CRLs are not interpreted, and there is no OCSP support:
+fetch and pass a complete, current CRL.
 
 ### PKCS#12 (PFX) export and import
 

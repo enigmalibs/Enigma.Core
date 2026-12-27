@@ -2,6 +2,13 @@
 
 Changes since 2.0.0, collected here for the next release's notes.
 
+## Breaking changes
+
+- `IX509CertificateService.IsRevoked` now throws `CryptographicException` for a CRL that is expired, not
+  yet valid, or has no `nextUpdate`, and for a certificate issued by another authority than the CRL.
+  These used to return `false`. A new overload takes the time at which the CRL must be current; it is a
+  new interface member, so your own implementations and test doubles must add it.
+
 ## Fixes
 
 - A wrong passphrase on a PBES2-encrypted private-key PEM now always throws `CryptographicException`.

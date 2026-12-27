@@ -148,6 +148,10 @@ public sealed class X509CertificateService : IX509CertificateService
 
     /// <inheritdoc />
     public bool IsRevoked(string certificatePem, string crlPem, string issuerCertificatePem)
+        => IsRevoked(certificatePem, crlPem, issuerCertificatePem, DateTimeOffset.UtcNow);
+
+    /// <inheritdoc />
+    public bool IsRevoked(string certificatePem, string crlPem, string issuerCertificatePem, DateTimeOffset validationTime)
     {
         var certificate = X509CertUtils.ReadCertificate(certificatePem, nameof(certificatePem));
         var issuerCertificate = X509CertUtils.ReadCertificate(issuerCertificatePem, nameof(issuerCertificatePem));
@@ -167,6 +171,13 @@ public sealed class X509CertificateService : IX509CertificateService
             throw new CryptographicException(
                 "The CRL signature could not be verified against the issuer certificate.", ex);
         }
+
+        RequireCurrent(crl, validationTime);
+
+        // Serial numbers are unique per issuer only, so another authority's CRL says nothing about this certificate.
+        // Names are compared rather than keys: a CA may sign its CRLs with a different key than its certificates.
+        if (!certificate.IssuerDN.Equivalent(crl.IssuerDN, inOrder: true))
+            throw new CryptographicException("The CRL was not issued by the certificate's issuer.");
 
         return crl.GetRevokedCertificate(certificate.SerialNumber) is not null;
     }
@@ -219,6 +230,20 @@ public sealed class X509CertificateService : IX509CertificateService
     /// <inheritdoc />
     public string ImportCertificateFromDer(byte[] derEncodedCertificate)
         => X509CertUtils.WritePem(X509CertUtils.ReadCertificateFromDer(derEncodedCertificate, nameof(derEncodedCertificate)));
+
+    // An expired CRL may be missing revocations published since, and a replayed one always is, so neither may answer
+    // "not revoked". RFC 5280 makes nextUpdate mandatory; without it there is no way to tell.
+    private static void RequireCurrent(X509Crl crl, DateTimeOffset validationTime)
+    {
+        if (X509CertUtils.ToDateTimeOffset(crl.ThisUpdate) > validationTime)
+            throw new CryptographicException("The CRL is not yet valid at the validation time.");
+
+        if (crl.NextUpdate is not { } nextUpdate)
+            throw new CryptographicException("The CRL carries no next-update time, so it cannot be shown to be current.");
+
+        if (X509CertUtils.ToDateTimeOffset(nextUpdate) < validationTime)
+            throw new CryptographicException("The CRL has expired at the validation time.");
+    }
 
     // The BouncyCastle key a signing / bundling operation runs on. A public-only handle is a bad argument to the
     // method rather than a broken handle, so it is reported as ArgumentException naming the parameter the caller

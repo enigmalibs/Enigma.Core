@@ -289,7 +289,7 @@ internal static class X509CertUtils
     private static SysBigInteger ToSystemBigInteger(BcBigInteger value) => SysBigInteger.Parse(value.ToString());
 
     // X.509 times are UTC wall-clock; interpret the decoded value as UTC (converting only a Local-kind value).
-    private static DateTimeOffset ToDateTimeOffset(DateTime value)
+    internal static DateTimeOffset ToDateTimeOffset(DateTime value)
     {
         var utc = value.Kind == DateTimeKind.Local
             ? value.ToUniversalTime()
