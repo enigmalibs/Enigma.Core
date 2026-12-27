@@ -5,14 +5,19 @@ using Org.BouncyCastle.Crypto.Parameters;
 namespace Enigma.Core.Symmetric.BlockCiphers;
 
 /// <summary>
-/// Default <see cref="IBlockCipherParametersFactory"/> implementation. ECB uses a bare
+/// Translates the caller's arguments into the BouncyCastle parameters that initialize a cipher. ECB uses a bare
 /// <see cref="KeyParameter"/>; CBC and CTR wrap it in <see cref="ParametersWithIV"/>; GCM builds an
 /// <see cref="AeadParameters"/> carrying the tag size and (when supplied) the associated data.
 /// </summary>
-internal sealed class BlockCipherParametersFactory : IBlockCipherParametersFactory
+internal static class BlockCipherParametersFactory
 {
-    /// <inheritdoc />
-    public ICipherParameters Create(
+    /// <summary>Builds the cipher parameters for <paramref name="mode"/>.</summary>
+    /// <param name="mode">The block cipher mode of operation.</param>
+    /// <param name="key">The secret key.</param>
+    /// <param name="iv">The IV/nonce; ignored for ECB, required for CBC/CTR/GCM.</param>
+    /// <param name="gcmMacSizeBits">The GCM authentication tag size in bits (used only for GCM).</param>
+    /// <param name="associatedData">Optional associated data (used only for GCM).</param>
+    internal static ICipherParameters Create(
         BlockCipherMode mode,
         byte[] key,
         byte[]? iv,
@@ -30,7 +35,7 @@ internal sealed class BlockCipherParametersFactory : IBlockCipherParametersFacto
 
             case BlockCipherMode.Gcm:
                 // gcmMacSizeBits is validated by the service before this point, but re-validate here so
-                // the internal factory is safe to call directly.
+                // this method is safe to call directly.
                 if (!GcmMacSize.IsValid(gcmMacSizeBits))
                     throw new ArgumentException(GcmMacSize.RangeDescription, nameof(gcmMacSizeBits));
 

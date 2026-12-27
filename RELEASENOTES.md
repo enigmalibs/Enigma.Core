@@ -1,3 +1,70 @@
+# Enigma.Core — Unreleased
+
+Changes since 2.0.0, collected here for the next release's notes.
+
+## New
+
+- `IX509CertificateService` is now the combination of four smaller interfaces: `IX509CertificateIssuer`,
+  `IX509CertificateValidator`, `IX509CertificateInspector` and `IX509CertificateConverter`. Depend on the one
+  you need. Code that calls the service compiles unchanged, but must be recompiled.
+- `TotpServiceFactory` has a second constructor that takes the clock as a `Func<DateTimeOffset>`, so tests can
+  fix the time.
+- The block-cipher, stream-cipher, hash, HMAC and checksum factories have a `Create` method that takes the
+  algorithm as an enum value, for code that chooses it at run time.
+
+## Breaking changes
+
+- The `net8.0` asset is gone: .NET 8 left support on 2026-11-10. The package targets .NET Standard 2.0
+  and .NET 10.0. A .NET 8 application still installs it and gets the .NET Standard 2.0 build, which has
+  the same public surface.
+- `IX509CertificateService.IsRevoked` now throws `CryptographicException` for a CRL that is expired, not
+  yet valid, or has no `nextUpdate`, and for a certificate issued by another authority than the CRL.
+  These used to return `false`. A new overload takes the time at which the CRL must be current; it is a
+  new interface member, so your own implementations and test doubles must add it.
+- `IX509CertificateService.IssueCertificate` throws `ArgumentException` when the issuer key does not belong
+  to the issuer certificate or that certificate is not a CA. It and `GenerateSelfSignedCertificate` also
+  refuse a validity period that does not end after it starts. Each used to produce a certificate that
+  could never validate.
+- `IBlockCipherServiceFactory`, `IStreamCipherServiceFactory`, `IHashServiceFactory`, `IHmacServiceFactory` and
+  `IChecksumServiceFactory` have one member, `Create`. The named methods, such as `CreateAesService`, are now
+  extension methods in the same namespace: calls compile unchanged where that namespace is imported, but must
+  be recompiled. Your own implementations and test doubles must implement `Create` instead.
+- The extension classes are named after the type they extend: `StreamExtensions` replaces the nine
+  `StreamExtensions<Type>` classes, and `ByteArrayExtensions` and `StringExtensions` replace
+  `EncodingExtensions`. Code that uses the extension syntax compiles unchanged, but must be recompiled.
+- `GenerateRsaKey` throws `ArgumentOutOfRangeException` below 2048 bits. Existing smaller keys still import
+  and work.
+- `ExportPkcs12` protects the key and the certificates with AES-256-CBC and PBKDF2-HMAC-SHA256 instead of
+  3DES and 40-bit RC2. Software that knows only the old algorithms, such as Windows Server 2016 and
+  earlier, cannot open the new archives. Existing archives still import.
+- `IOtpProvisioningService.ParseUri` throws `FormatException` for what `BuildUri` would refuse: digits
+  outside 4–9, a non-positive period, or no account name. Both methods now also refuse a colon in the
+  issuer or account name, which the Key URI format forbids; such names used to come back split wrongly.
+
+## Fixes
+
+- A wrong passphrase on a PBES2-encrypted private-key PEM now always throws `CryptographicException`.
+  About once in 256 attempts it used to surface as the `ArgumentException` that means "malformed PEM".
+  This covers `RsaKey.ImportPrivateKeyPem` and the ML-DSA and ML-KEM PEM services.
+- `IPaddingService.Unpad` throws `CryptographicException` for corrupt padding instead of leaking a
+  BouncyCastle exception type, and now also rejects a padding length larger than one block.
+- Importing a malformed public-key PEM throws an `ArgumentException` that names `pem` and speaks of the public
+  key, and a key of an unknown algorithm no longer leaks a BouncyCastle exception type.
+- The no-padding service returns a copy, as `IPaddingService` promises. It used to return the caller's own
+  array, so clearing the result also cleared the input.
+- An undefined `PaddingScheme` throws `ArgumentOutOfRangeException` for `padding` in ECB and CBC mode.
+- Decoding invalid hexadecimal text throws `FormatException`, like Base64 and Base32, instead of
+  `IOException` or `IndexOutOfRangeException`.
+- The typed stream extensions (`WriteInt`, `ReadDouble`, …) no longer allocate a buffer per call.
+- All stream extensions check their arguments before touching the stream: `ArgumentNullException` and
+  `ArgumentOutOfRangeException` replace `NullReferenceException` and `OverflowException`, and a refused
+  record no longer leaves its tag behind.
+- Block and stream ciphers use asynchronous I/O only, so they work on streams that refuse synchronous calls,
+  such as an ASP.NET Core request or response body. The last flush now covers the final block, and a
+  cancelled encryption no longer writes one.
+
+---
+
 # Enigma.Core v2.0.0 Release Notes
 
 The first MAJOR release. **RSA key material now crosses the public surface as a reusable `RsaKey`

@@ -45,6 +45,28 @@ DI-friendly, so you can also register `X509CertificateServiceFactory` against
 `IPublicKeyServiceFactory`) in a Microsoft.Extensions.DependencyInjection
 container and inject them where needed.
 
+### Depending on one role only
+
+`IX509CertificateService` combines four smaller interfaces. A class that only validates
+certificates can ask for `IX509CertificateValidator`, which is easier to replace in a
+test and shows that the class never touches a private key:
+
+| Role | Operations |
+|------|------------|
+| `IX509CertificateIssuer` | self-signed certificates, CSRs, issuance |
+| `IX509CertificateValidator` | chain validation, revocation check |
+| `IX509CertificateInspector` | reading certificate fields |
+| `IX509CertificateConverter` | PKCS#12 and DER export and import |
+
+The factory's service is all four at once, so one instance can serve every role:
+
+```csharp
+services.AddSingleton<IX509CertificateServiceFactory, X509CertificateServiceFactory>();
+services.AddSingleton(sp => sp.GetRequiredService<IX509CertificateServiceFactory>().CreateX509CertificateService());
+services.AddSingleton<IX509CertificateIssuer>(sp => sp.GetRequiredService<IX509CertificateService>());
+services.AddSingleton<IX509CertificateValidator>(sp => sp.GetRequiredService<IX509CertificateService>());
+```
+
 ## Supported operations
 
 | Operation | Method | Returns |
@@ -78,7 +100,8 @@ The other values are `Sha1WithRsa`, `Sha384WithRsa` and `Sha512WithRsa`.
 |------|-----------|------|
 | `X509CertificateServiceFactory` | `Enigma.Core.Certificates` | Concrete factory. Implements `IX509CertificateServiceFactory`. Create with `new`. |
 | `IX509CertificateServiceFactory` | `Enigma.Core.Certificates` | Factory interface. DI-friendly. |
-| `IX509CertificateService` | `Enigma.Core.Certificates` | The certificate service returned by the factory. |
+| `IX509CertificateService` | `Enigma.Core.Certificates` | The certificate service returned by the factory; combines the four roles below. |
+| `IX509CertificateIssuer`, `IX509CertificateValidator`, `IX509CertificateInspector`, `IX509CertificateConverter` | `Enigma.Core.Certificates` | One role each. See [Depending on one role only](#depending-on-one-role-only). |
 | `X509CertificateOptions` | `Enigma.Core.Certificates` | Optional X.509 v3 extensions to embed. `sealed record`, init-only. |
 | `X509KeyUsage` | `Enigma.Core.Certificates` | `[Flags]` enum of permitted key usages. |
 | `CertificateInfo` | `Enigma.Core.Certificates` | `sealed record` of the fields read back from a certificate. |
@@ -219,6 +242,12 @@ string leafPem = certificates.IssueCertificate(
 bool trusted = certificates.ValidateChain(leafPem, new[] { caCertPem });
 ```
 
+`IssueCertificate` refuses, with `ArgumentException`, inputs whose result could never
+validate: an issuer key that does not belong to the issuer certificate, an issuer
+certificate without the CA basic constraint (set `IsCertificateAuthority = true` when you
+create it), and a validity period that does not end after it starts.
+`GenerateSelfSignedCertificate` checks the validity period too.
+
 When there are untrusted intermediates between the leaf and a trusted root, pass
 them as the third argument so the chain can be built:
 
@@ -231,12 +260,32 @@ bool trusted = certificates.ValidateChain(
 
 ### Revocation check against a CRL
 
-`IsRevoked` verifies the CRL's signature with the issuer certificate, then checks
-whether the certificate's serial number is listed. All three arguments are PEM.
+`IsRevoked` reports whether the certificate's serial number is listed in a CRL. All
+three arguments are PEM.
 
 ```csharp
 bool revoked = certificates.IsRevoked(leafPem, crlPem, caCertPem);
 ```
+
+`false` means "a usable CRL does not list this certificate". A CRL that cannot answer
+the question throws `CryptographicException` instead. The CRL must:
+
+- be signed by the key of the issuer certificate you pass;
+- be current: `thisUpdate` is not in the future and `nextUpdate` is not in the past (a
+  CRL with no `nextUpdate` is refused, because it could be replayed forever);
+- carry the same issuer name as the certificate being checked.
+
+To check against a CRL as of another moment, pass the time as a fourth argument:
+
+```csharp
+bool revokedThen = certificates.IsRevoked(leafPem, crlPem, caCertPem, signingTime);
+```
+
+**What is not checked.** `ValidateChain` never looks at revocation: a revoked
+certificate still validates there, so run both, and run `IsRevoked` for every
+certificate of the path. `IsRevoked` in turn trusts the issuer certificate as given.
+Delta, indirect and partitioned CRLs are not interpreted, and there is no OCSP support:
+fetch and pass a complete, current CRL.
 
 ### PKCS#12 (PFX) export and import
 
@@ -263,6 +312,16 @@ byte[] pfx = certificates.ExportPkcs12(
 // ... later, unlock the archive back into a certificate + key handle.
 (string certificatePem, RsaKey privateKey) = certificates.ImportPkcs12(pfx, pfxPassword);
 ```
+
+**How the archive is protected.** The key and the certificates are encrypted with
+AES-256-CBC, under a key derived with PBKDF2-HMAC-SHA256. Two limits come from
+BouncyCastle, which does not let them be changed: the derivation runs only 1,024
+iterations (an encrypted private-key PEM from this library uses 600,000), and the integrity
+check uses SHA-1. Guessing the password offline is therefore cheap, so use a long random
+password, and prefer the encrypted PEM when the recipient does not need a PFX.
+
+Software that knows only the older 3DES and RC2 protection, such as Windows Server 2016 and
+earlier, cannot open these archives. `ImportPkcs12` still reads archives protected that way.
 
 `ImportPkcs12` hands back a ready-to-use `RsaKey` — no private-key PEM is written
 or re-parsed on the way. If you do want a file, export one from the handle:

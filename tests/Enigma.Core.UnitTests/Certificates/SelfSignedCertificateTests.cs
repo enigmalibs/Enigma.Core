@@ -8,9 +8,9 @@ namespace Enigma.Core.UnitTests.Certificates;
 
 /// <summary>
 /// Self-signed generation over the PEM contract, read back through <see cref="IX509CertificateService.GetCertificateInfo"/>.
-/// Chain validation of a self-signed root and read-back of the CA/KeyUsage/SAN extensions are exercised by the
-/// later phases (chain validation, certificate-info); here we prove the certificate is well-formed and carries
-/// the requested identity, validity and algorithm.
+/// <see cref="ChainValidationTests"/> covers the chain of a self-signed root, and <see cref="CertificateInfoTests"/> the
+/// CA, KeyUsage and SAN extensions; here we prove the certificate is well-formed and carries the requested identity,
+/// validity and algorithm.
 /// </summary>
 [Collection(CertificateKeyCollection.Name)]
 public class SelfSignedCertificateTests(CertificateKeyFixture keys)
@@ -115,8 +115,8 @@ public class SelfSignedCertificateTests(CertificateKeyFixture keys)
 
         var info = keys.NewService().GetCertificateInfo(SelfSigned("CN=Test CA", options: options));
 
-        // Read-back of the CA / KeyUsage bits arrives with GetCertificateInfo's extension fields (later phase);
-        // here we confirm a CA-option certificate still generates and parses as a valid v3 certificate.
+        // CertificateInfoTests reads the CA and KeyUsage bits back; here we confirm that a certificate with CA options
+        // still generates and parses as a valid v3 certificate.
         Assert.Equal(info.Subject, info.Issuer);
         Assert.Equal(3, info.Version);
     }

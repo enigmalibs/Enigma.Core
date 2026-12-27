@@ -11,18 +11,34 @@ namespace Enigma.Core.Otp;
 public sealed class TotpServiceFactory : ITotpServiceFactory
 {
     private readonly IHotpServiceFactory _hotpServiceFactory;
+    private readonly Func<DateTimeOffset> _clock;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="TotpServiceFactory"/> class.
+    /// Initializes a new instance of the <see cref="TotpServiceFactory"/> class that reads the system clock.
     /// </summary>
     /// <param name="hotpServiceFactory">Factory used to create the HOTP services backing the TOTP generator.</param>
     /// <exception cref="ArgumentNullException"><paramref name="hotpServiceFactory"/> is <see langword="null"/>.</exception>
     public TotpServiceFactory(IHotpServiceFactory hotpServiceFactory)
+        : this(hotpServiceFactory, static () => DateTimeOffset.UtcNow)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TotpServiceFactory"/> class that reads a given clock, so that
+    /// tests can fix the time.
+    /// </summary>
+    /// <param name="hotpServiceFactory">Factory used to create the HOTP services backing the TOTP generator.</param>
+    /// <param name="clock">
+    /// Returns the current time. Called by the service's members that take no timestamp, once per call.
+    /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="hotpServiceFactory"/> or <paramref name="clock"/> is <see langword="null"/>.</exception>
+    public TotpServiceFactory(IHotpServiceFactory hotpServiceFactory, Func<DateTimeOffset> clock)
     {
         _hotpServiceFactory = hotpServiceFactory ?? throw new ArgumentNullException(nameof(hotpServiceFactory));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
     /// <inheritdoc />
     public ITotpService CreateTotpService(int digits = 6, int periodSeconds = 30, OtpHashAlgorithm hashAlgorithm = OtpHashAlgorithm.Sha1)
-        => new TotpService(_hotpServiceFactory, digits, periodSeconds, hashAlgorithm);
+        => new TotpService(_hotpServiceFactory, _clock, digits, periodSeconds, hashAlgorithm);
 }

@@ -9,19 +9,12 @@ namespace Enigma.Core.Hashing.Hmac;
 /// </remarks>
 public interface IHmacServiceFactory
 {
-    /// <summary>Creates an HMAC service backed by SHA-1 (HMAC-SHA1).</summary>
+    /// <summary>Creates an HMAC service for the given algorithm.</summary>
+    /// <param name="algorithm">The hash algorithm that backs the HMAC.</param>
     /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
     /// <returns>A configured HMAC service.</returns>
-    /// <remarks>SHA-1 is deprecated for security-sensitive use; provided for legacy interoperability.</remarks>
-    IHmacService CreateHmacSha1Service(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates an HMAC service backed by SHA-256 (HMAC-SHA256).</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured HMAC service.</returns>
-    IHmacService CreateHmacSha256Service(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates an HMAC service backed by SHA-512 (HMAC-SHA512).</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured HMAC service.</returns>
-    IHmacService CreateHmacSha512Service(int bufferSize = CryptoDefaults.StreamBufferSize);
+    /// <exception cref="System.ArgumentOutOfRangeException">
+    /// <paramref name="algorithm"/> is not a defined value, or <paramref name="bufferSize"/> is not positive.
+    /// </exception>
+    IHmacService Create(HmacAlgorithm algorithm, int bufferSize = CryptoDefaults.StreamBufferSize);
 }

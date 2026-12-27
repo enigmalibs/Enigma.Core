@@ -1,6 +1,6 @@
 using System;
-using Org.BouncyCastle.Crypto.Paddings;
-using Org.BouncyCastle.Security;
+using System.Security.Cryptography;
+using Org.BouncyCastle.Crypto;
 
 namespace Enigma.Core.Padding;
 
@@ -15,12 +15,19 @@ namespace Enigma.Core.Padding;
 /// </remarks>
 public sealed class PaddingService : IPaddingService
 {
+    private const string CorruptPaddingMessage = "The padding is corrupt or was applied with a different scheme.";
+
     private readonly PaddingScheme _scheme;
 
     // Internal so only the factory (same assembly) can construct a service; the PaddingScheme -> BC
     // padding mapping (and any BouncyCastle type it touches) never becomes part of the public API
     // surface (principle 1 — BouncyCastle stays hidden).
-    internal PaddingService(PaddingScheme scheme) => _scheme = scheme;
+    internal PaddingService(PaddingScheme scheme)
+    {
+        // Created once here only to reject an unsupported scheme at construction rather than at the first use.
+        _ = PaddingMapper.CreatePadding(scheme, nameof(scheme));
+        _scheme = scheme;
+    }
 
     /// <inheritdoc />
     public byte[] Pad(byte[] data, int blockSize)
@@ -33,7 +40,7 @@ public sealed class PaddingService : IPaddingService
         var paddedData = new byte[data.Length + paddingLength];
         Array.Copy(data, 0, paddedData, 0, data.Length);
 
-        var padder = CreatePadding();
+        var padder = PaddingMapper.CreatePadding(_scheme, nameof(_scheme));
         padder.AddPadding(paddedData, data.Length);
 
         return paddedData;
@@ -46,10 +53,9 @@ public sealed class PaddingService : IPaddingService
         if (blockSize is < 1 or > byte.MaxValue)
             throw new ArgumentException($"Invalid block size {blockSize}", nameof(blockSize));
         if (data.Length % blockSize != 0 || data.Length < blockSize)
-            throw new ArgumentException($"Invalid padded data length {data.Length}");
+            throw new ArgumentException($"Invalid padded data length {data.Length}", nameof(data));
 
-        var padder = CreatePadding();
-        var paddingLength = padder.PadCount(data);
+        var paddingLength = CountPadding(data, blockSize);
 
         var unpaddedData = new byte[data.Length - paddingLength];
         Array.Copy(data, 0, unpaddedData, 0, data.Length - paddingLength);
@@ -57,23 +63,22 @@ public sealed class PaddingService : IPaddingService
         return unpaddedData;
     }
 
-    // Internal seam: translate the BouncyCastle-free PaddingScheme into the concrete BouncyCastle
-    // padder. ISO 10126-2 draws its filler bytes from a secure random source, so it must be seeded
-    // before AddPadding is called; X9.23 is left with no random source so it zero-fills (matching the
-    // ported x923 known-answer vectors). PKCS#7 and ISO 7816-4 are deterministic and need no seeding.
-    private IBlockCipherPadding CreatePadding() => _scheme switch
+    // Reads the padding length off the last block. BouncyCastle only checks it against the whole array, so a count
+    // larger than one block, which no scheme can produce, is rejected here.
+    private int CountPadding(byte[] data, int blockSize)
     {
-        PaddingScheme.Pkcs7 => new Pkcs7Padding(),
-        PaddingScheme.Iso7816 => new ISO7816d4Padding(),
-        PaddingScheme.Iso10126 => InitIso10126(),
-        PaddingScheme.X923 => new X923Padding(),
-        _ => throw new ArgumentException($"Unsupported padding scheme {_scheme}", nameof(_scheme)),
-    };
+        int paddingLength;
+        try
+        {
+            paddingLength = PaddingMapper.CreatePadding(_scheme, nameof(_scheme)).PadCount(data);
+        }
+        catch (InvalidCipherTextException ex)
+        {
+            throw new CryptographicException(CorruptPaddingMessage, ex);
+        }
 
-    private static IBlockCipherPadding InitIso10126()
-    {
-        var padding = new ISO10126d2Padding();
-        padding.Init(new SecureRandom());
-        return padding;
+        return paddingLength <= blockSize
+            ? paddingLength
+            : throw new CryptographicException(CorruptPaddingMessage);
     }
 }

@@ -8,6 +8,7 @@ namespace Enigma.Core.Asymmetric.PublicKey;
 public enum RsaOaepHash
 {
     /// <summary>OAEP using SHA-1 as the mask-generation and label hash.</summary>
+    /// <remarks>Provided for interoperability with systems that offer nothing else; prefer <see cref="Sha256"/>.</remarks>
     Sha1,
 
     /// <summary>OAEP using SHA-256. The recommended default.</summary>

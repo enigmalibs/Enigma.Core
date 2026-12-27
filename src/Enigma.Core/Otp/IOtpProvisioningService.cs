@@ -21,7 +21,7 @@ public interface IOtpProvisioningService
     /// </param>
     /// <returns>The provisioning URI.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="parameters"/> or its <see cref="OtpAuthParameters.Secret"/> is <c>null</c>.</exception>
-    /// <exception cref="ArgumentException"><see cref="OtpAuthParameters.AccountName"/> is <c>null</c> or blank, or <see cref="OtpAuthParameters.Algorithm"/> is not a defined value.</exception>
+    /// <exception cref="ArgumentException"><see cref="OtpAuthParameters.AccountName"/> is <c>null</c> or blank, it or <see cref="OtpAuthParameters.Issuer"/> contains a colon (the label separator), or <see cref="OtpAuthParameters.Algorithm"/> is not a defined value.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><see cref="OtpAuthParameters.Digits"/> is outside the range 4–9, or <see cref="OtpAuthParameters.PeriodSeconds"/> is not positive.</exception>
     string BuildUri(OtpAuthParameters parameters);
 
@@ -34,8 +34,9 @@ public interface IOtpProvisioningService
     /// <returns>The parsed parameters.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="uri"/> is <c>null</c>.</exception>
     /// <exception cref="FormatException">
-    /// The URI is not a well-formed <c>otpauth://totp/</c> URI, has no secret, or carries an unrecognized
-    /// algorithm or non-numeric digits/period.
+    /// The URI is not a well-formed <c>otpauth://totp/</c> URI, has no secret or no account name, has a colon
+    /// inside the issuer or the account name, or carries an unrecognized algorithm or digits/period that are not
+    /// numeric or that <see cref="BuildUri"/> would refuse.
     /// </exception>
     OtpAuthParameters ParseUri(string uri);
 

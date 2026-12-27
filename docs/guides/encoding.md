@@ -90,6 +90,9 @@ Console.WriteLine(hexText);    // hexadecimal text
 
 - `Encode` and `Decode` are exact inverses within a given scheme. Decode text
   with the same service kind that produced it.
+- `Decode` throws `FormatException` for text that is not valid in the scheme: a
+  character outside the alphabet, an odd number of hexadecimal digits, truncated
+  or badly padded Base64. All three decoders ignore embedded whitespace.
 - Each factory call returns a fresh per-scheme service instance.
 - To encode text directly from a `byte[]` or `string` without going through the
   factory, see the convenience extension methods in the Extensions guide

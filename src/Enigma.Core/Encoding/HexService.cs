@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Org.BouncyCastle.Utilities.Encoders;
 
 namespace Enigma.Core.Encoding;
@@ -22,6 +23,15 @@ public sealed class HexService : IEncodingService
     public byte[] Decode(string encoded)
     {
         if (encoded is null) throw new ArgumentNullException(nameof(encoded));
-        return Hex.Decode(encoded);
+        try
+        {
+            return Hex.Decode(encoded);
+        }
+        // BouncyCastle reports a character outside the hexadecimal alphabet as IOException, and an odd number of
+        // digits or a non-ASCII character by running off the end of an array.
+        catch (Exception ex) when (ex is IOException or IndexOutOfRangeException)
+        {
+            throw new FormatException("The text is not valid hexadecimal.", ex);
+        }
     }
 }

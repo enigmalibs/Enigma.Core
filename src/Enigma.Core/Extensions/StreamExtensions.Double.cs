@@ -5,10 +5,7 @@ using System.Threading.Tasks;
 
 namespace Enigma.Core.Extensions;
 
-/// <summary>
-/// Double stream extensions
-/// </summary>
-public static class StreamExtensionsDouble
+public static partial class StreamExtensions
 {
     /// <summary>
     /// Stream extensions
@@ -20,50 +17,36 @@ public static class StreamExtensionsDouble
         /// Write double
         /// </summary>
         /// <param name="value">Value</param>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public void WriteDouble(double value)
-        {
-            var data = BitConverter.GetBytes(value);
-            if (!BitConverter.IsLittleEndian) Array.Reverse(data);
-            stream.Write(data, 0, data.Length);
-        }
+            => LittleEndianStream.Write(stream, (ulong)BitConverter.DoubleToInt64Bits(value), sizeof(double));
 
         /// <summary>
         /// Asynchronously write double
         /// </summary>
         /// <param name="value">Value</param>
         /// <param name="cancellationToken">Cancellation token</param>
-        public async Task WriteDoubleAsync(double value, CancellationToken cancellationToken = default)
-        {
-            var data = BitConverter.GetBytes(value);
-            if (!BitConverter.IsLittleEndian) Array.Reverse(data);
-            await stream.WriteAsync(data, 0, data.Length, cancellationToken).ConfigureAwait(false);
-        }
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
+        public Task WriteDoubleAsync(double value, CancellationToken cancellationToken = default)
+            => LittleEndianStream.WriteAsync(stream, (ulong)BitConverter.DoubleToInt64Bits(value), sizeof(double), cancellationToken);
 
         /// <summary>
         /// Read double value
         /// </summary>
         /// <returns>Double value</returns>
-        /// <exception cref="IOException"></exception>
+        /// <exception cref="IOException">The stream ended before the whole value was read.</exception>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public double ReadDouble()
-        {
-            var buffer = new byte[sizeof(double)];
-            StreamReadHelpers.ReadExact(stream, buffer, 0, sizeof(double));
-            if (!BitConverter.IsLittleEndian) Array.Reverse(buffer);
-            return BitConverter.ToDouble(buffer, 0);
-        }
+            => BitConverter.Int64BitsToDouble((long)LittleEndianStream.Read(stream, sizeof(double)));
 
         /// <summary>
         /// Asynchronously read double value
         /// </summary>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Double value</returns>
-        /// <exception cref="IOException"></exception>
+        /// <exception cref="IOException">The stream ended before the whole value was read.</exception>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public async Task<double> ReadDoubleAsync(CancellationToken cancellationToken = default)
-        {
-            var buffer = new byte[sizeof(double)];
-            await StreamReadHelpers.ReadExactAsync(stream, buffer, 0, sizeof(double), cancellationToken).ConfigureAwait(false);
-            if (!BitConverter.IsLittleEndian) Array.Reverse(buffer);
-            return BitConverter.ToDouble(buffer, 0);
-        }
+            => BitConverter.Int64BitsToDouble((long)await LittleEndianStream.ReadAsync(stream, sizeof(double), cancellationToken).ConfigureAwait(false));
     }
 }

@@ -12,63 +12,12 @@ namespace Enigma.Core.Symmetric.BlockCiphers;
 /// </remarks>
 public interface IBlockCipherServiceFactory
 {
-    /// <summary>Creates a block cipher service for the AES algorithm.</summary>
+    /// <summary>Creates a block cipher service for the given algorithm.</summary>
+    /// <param name="algorithm">The block cipher to use.</param>
     /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
     /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateAesService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the DES algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateDesService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the Triple DES (3DES / DESede) algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateTripleDesService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the Blowfish algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateBlowfishService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the Twofish algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateTwofishService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the Serpent algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateSerpentService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the Camellia algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateCamelliaService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the CAST-128 (CAST5) algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateCast128Service(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the IDEA algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateIdeaService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the SEED algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateSeedService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the ARIA algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateAriaService(int bufferSize = CryptoDefaults.StreamBufferSize);
-
-    /// <summary>Creates a block cipher service for the SM4 algorithm.</summary>
-    /// <param name="bufferSize">Size of the internal processing buffer, in bytes. Defaults to 4096.</param>
-    /// <returns>A configured block cipher service.</returns>
-    IBlockCipherService CreateSm4Service(int bufferSize = CryptoDefaults.StreamBufferSize);
+    /// <exception cref="System.ArgumentOutOfRangeException">
+    /// <paramref name="algorithm"/> is not a defined value, or <paramref name="bufferSize"/> is not positive.
+    /// </exception>
+    IBlockCipherService Create(BlockCipherAlgorithm algorithm, int bufferSize = CryptoDefaults.StreamBufferSize);
 }

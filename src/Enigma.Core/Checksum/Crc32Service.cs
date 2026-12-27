@@ -21,54 +21,33 @@ namespace Enigma.Core.Checksum;
 /// </remarks>
 public sealed class Crc32Service : IChecksumService
 {
-    private readonly CrcTable _table;
-    private readonly int _bufferSize;
+    private readonly CrcEngine _engine;
 
     // Internal so only the factory (same assembly) can construct a service; the CRC parameter set
     // never becomes part of the public API surface.
     internal Crc32Service(CrcParameters parameters, int bufferSize = CryptoDefaults.StreamBufferSize)
-    {
-        // A non-positive buffer would make the read loop terminate before consuming the stream, so
-        // the service would silently return the checksum of the empty message. Reject it at creation.
-        if (bufferSize <= 0)
-            throw new ArgumentOutOfRangeException(nameof(bufferSize), bufferSize, "Buffer size must be positive.");
-
-        _table = CrcTable.For(parameters);
-        _bufferSize = bufferSize;
-    }
+        => _engine = new CrcEngine(parameters, bufferSize);
 
     /// <inheritdoc />
-    public int ChecksumSize => 4;
+    public int ChecksumSize => _engine.ChecksumSize;
 
     /// <inheritdoc />
-    public byte[] ComputeChecksum(byte[] data) => ToBigEndian(ComputeChecksumValue(data));
+    public byte[] ComputeChecksum(byte[] data) => _engine.ComputeChecksum(data);
 
     /// <inheritdoc />
-    public uint ComputeChecksumValue(byte[] data)
-    {
-        if (data is null) throw new ArgumentNullException(nameof(data));
-
-        return _table.Compute(data);
-    }
+    public uint ComputeChecksumValue(byte[] data) => _engine.ComputeChecksumValue(data);
 
     /// <inheritdoc />
-    public async Task<byte[]> ComputeChecksumAsync(
+    public Task<byte[]> ComputeChecksumAsync(
         Stream input,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
-        => ToBigEndian(await ComputeChecksumValueAsync(input, progress, cancellationToken).ConfigureAwait(false));
+        => _engine.ComputeChecksumAsync(input, progress, cancellationToken);
 
     /// <inheritdoc />
     public Task<uint> ComputeChecksumValueAsync(
         Stream input,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
-    {
-        if (input is null) throw new ArgumentNullException(nameof(input));
-
-        return _table.ComputeAsync(input, _bufferSize, progress, cancellationToken);
-    }
-
-    private static byte[] ToBigEndian(uint value) =>
-        [(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value];
+        => _engine.ComputeChecksumValueAsync(input, progress, cancellationToken);
 }

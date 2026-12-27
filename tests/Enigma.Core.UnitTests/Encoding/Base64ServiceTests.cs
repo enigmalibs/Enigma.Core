@@ -43,6 +43,16 @@ public class Base64ServiceTests
         Assert.Equal("Hello, World!"u8.ToArray(), _service.Decode(wrapped));
     }
 
+    [Theory]
+    [InlineData("QU!D")]       // outside the alphabet
+    [InlineData("-_-_")]       // base64url is a different encoding
+    [InlineData("QU\u00e9D")]  // non-ASCII
+    [InlineData("QUJ")]        // truncated
+    [InlineData("QU=")]        // incomplete padding
+    [InlineData("QUI=QUJD")]   // data after the padding
+    public void Decode_InvalidText_ThrowsFormatException(string encoded)
+        => Assert.Throws<FormatException>(() => _service.Decode(encoded));
+
     [Fact]
     public void Encode_Null_Throws()
         => Assert.Throws<ArgumentNullException>(() => _service.Encode(null!));

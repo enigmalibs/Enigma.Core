@@ -36,6 +36,10 @@ IStreamCipherService CreateChaCha20Service(int bufferSize = CryptoDefaults.Strea
 IStreamCipherService CreateSalsa20Service(int bufferSize = CryptoDefaults.StreamBufferSize);
 ```
 
+To choose the cipher at run time, pass a `StreamCipherAlgorithm` to `Create`:
+`factory.Create(StreamCipherAlgorithm.ChaCha7539)` is the same as
+`factory.CreateChaCha7539Service()`.
+
 `IStreamCipherService` exposes:
 
 ```csharp

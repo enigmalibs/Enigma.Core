@@ -4,11 +4,8 @@ using Xunit;
 namespace Enigma.Core.UnitTests.Extensions;
 
 /// <summary>
-/// The Base64/Hex/Base32 half of <c>EncodingExtensions</c>. These live in the Encoding feature
-/// (FEATURE-0399) rather than the foundation, because the underlying <c>Base64Service</c>,
-/// <c>HexService</c> and <c>Base32Service</c> are only implemented here — as stubs in the foundation
-/// they threw <see cref="System.NotImplementedException"/>. The <c>System.Text.Encoding</c> half is
-/// covered by <see cref="EncodingExtensionsTests"/>.
+/// The Base64/Hex/Base32 half of <see cref="ByteArrayExtensions"/> and <see cref="StringExtensions"/>. The
+/// <c>System.Text.Encoding</c> half is covered by <see cref="EncodingExtensionsTests"/>.
 /// </summary>
 public class EncodingExtensionsRoundTripTests
 {

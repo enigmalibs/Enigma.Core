@@ -9,19 +9,23 @@ Create a service for an algorithm with the matching factory method on `BlockCiph
 | Algorithm | Factory method |
 | --- | --- |
 | AES | `CreateAesService()` |
-| DES | `CreateDesService()` |
-| Triple DES (3DES / DESede) | `CreateTripleDesService()` |
-| Blowfish | `CreateBlowfishService()` |
+| DES — legacy | `CreateDesService()` |
+| Triple DES (3DES / DESede) — legacy | `CreateTripleDesService()` |
+| Blowfish — legacy | `CreateBlowfishService()` |
 | Twofish | `CreateTwofishService()` |
 | Serpent | `CreateSerpentService()` |
 | Camellia | `CreateCamelliaService()` |
-| CAST-128 (CAST5) | `CreateCast128Service()` |
-| IDEA | `CreateIdeaService()` |
+| CAST-128 (CAST5) — legacy | `CreateCast128Service()` |
+| IDEA — legacy | `CreateIdeaService()` |
 | SEED | `CreateSeedService()` |
 | ARIA | `CreateAriaService()` |
 | SM4 | `CreateSm4Service()` |
 
+Use the ciphers marked *legacy* only to read or exchange existing data. DES is broken: its 56-bit key can be found by brute force. The other four have a 64-bit block, which leaks information once enough data (tens of gigabytes) is encrypted under one key. For new work, choose AES.
+
 Each factory method accepts an optional `int bufferSize = CryptoDefaults.StreamBufferSize` (4096 bytes) that sizes the internal stream-processing buffer.
+
+To choose the algorithm at run time, pass a `BlockCipherAlgorithm` to `Create`: `factory.Create(BlockCipherAlgorithm.Aes)` is the same as `factory.CreateAesService()`.
 
 The mode of operation is chosen per call via `BlockCipherMode`:
 
@@ -188,5 +192,27 @@ Use the same `key`, `iv`, `mode` and `padding` for decryption as were used for e
 
 - `gcmMacSizeBits` sets the authentication tag size in bits; it defaults to `GcmMacSize.MaxBits` (128). A valid value is a multiple of 8 in the inclusive range [`GcmMacSize.MinBits`, `GcmMacSize.MaxBits`] = [32, 128] — check a candidate with `GcmMacSize.IsValid(int bits)`, and see `GcmMacSize.RangeDescription` for a ready-made error message. The same tag size must be used on decryption.
 - `associatedData` (AAD) is authenticated but not encrypted. Supply the identical value on encryption and decryption; a mismatch (or tampering with the ciphertext or tag) fails authentication and surfaces as a `System.Security.Cryptography.CryptographicException`.
+
+> **Discard the output when `DecryptAsync` throws.** Decryption writes as it goes, but a GCM tag can only be checked at the end of the input. If the data was tampered with, most of the plaintext is already in the output stream, unauthenticated, when the exception arrives. Use nothing from the output until the call has completed.
+
+When decrypting to a file, write to a temporary one and move it into place only after success:
+
+```csharp
+string temporaryPath = destinationPath + ".tmp";
+try
+{
+    await using (var encrypted = File.OpenRead(sourcePath))
+    await using (var decrypted = File.Create(temporaryPath))
+        await aes.DecryptAsync(encrypted, decrypted, key, nonce, BlockCipherMode.Gcm, associatedData: aad);
+
+    File.Move(temporaryPath, destinationPath); // reached only when the tag was valid
+}
+finally
+{
+    File.Delete(temporaryPath); // does nothing once the file has been moved
+}
+```
+
+When decrypting to memory, read the `MemoryStream` only after the `await` has returned.
 
 For the non-authenticated modes (`Ecb`, `Cbc`, `Ctr`), leave `associatedData` as `null` (or empty) and leave `gcmMacSizeBits` at its default — both are ignored.

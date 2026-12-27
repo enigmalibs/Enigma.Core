@@ -3,7 +3,6 @@ using Enigma.Core.Internal;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Generators;
 using Org.BouncyCastle.Crypto.Parameters;
-using Org.BouncyCastle.Pkcs;
 using Org.BouncyCastle.Security;
 
 namespace Enigma.Core.Asymmetric.Pqc;
@@ -21,110 +20,67 @@ namespace Enigma.Core.Asymmetric.Pqc;
 /// </remarks>
 public sealed class MLDsaPemService : IMLDsaPemService
 {
+    private static readonly Codec PemCodec = new();
+
     /// <inheritdoc />
     public (string publicKeyPem, string privateKeyPem) GenerateKeyPairPem(
         MLDsaParameterSet parameterSet,
         char[]? password = null,
         MLPrivateKeyPemFormat format = MLPrivateKeyPemFormat.Seed)
-    {
-        var parameters = MLParameterSets.ToBcParameters(parameterSet);
-        var preferredFormat = ToBcFormat(format);
-
-        var generator = new MLDsaKeyPairGenerator();
-        generator.Init(new MLDsaKeyGenerationParameters(new SecureRandom(), parameters));
-        var pair = generator.GenerateKeyPair();
-
-        // The format has to be pinned on the freshly generated key, while its seed is still available: an
-        // expanded key rebuilt from an encoding has no seed and rejects the two seed-bearing formats.
-        var privateKey = ((MLDsaPrivateKeyParameters)pair.Private).WithPreferredFormat(preferredFormat);
-        var keyInfo = PrivateKeyInfoFactory.CreatePrivateKeyInfo(privateKey);
-
-        return (PemEnvelope.WritePublicKeyPem(pair.Public), PemEnvelope.WritePrivateKeyPem(keyInfo, password));
-    }
+        => PemCodec.GenerateKeyPairPem(parameterSet, password, format);
 
     /// <inheritdoc />
     public string ToPublicKeyPem(byte[] publicKey, MLDsaParameterSet parameterSet)
-    {
-        if (publicKey is null) throw new ArgumentNullException(nameof(publicKey));
-
-        // Mapped before the try: an undefined enum value must stay an ArgumentOutOfRangeException rather than be
-        // re-wrapped as a malformed-key ArgumentException (it derives from ArgumentException).
-        var parameters = MLParameterSets.ToBcParameters(parameterSet);
-
-        MLDsaPublicKeyParameters key;
-        try
-        {
-            key = MLDsaPublicKeyParameters.FromEncoding(parameters, publicKey);
-        }
-        catch (Exception ex) when (IsKeyInputFailure(ex))
-        {
-            throw new ArgumentException(
-                $"The bytes are not a valid ML-DSA public key for {parameterSet}.", nameof(publicKey), ex);
-        }
-
-        return PemEnvelope.WritePublicKeyPem(key);
-    }
+        => PemCodec.ToPublicKeyPem(publicKey, parameterSet);
 
     /// <inheritdoc />
     public string ToPrivateKeyPem(byte[] privateKey, MLDsaParameterSet parameterSet, char[]? password = null)
-    {
-        if (privateKey is null) throw new ArgumentNullException(nameof(privateKey));
-
-        var parameters = MLParameterSets.ToBcParameters(parameterSet);
-
-        MLDsaPrivateKeyParameters key;
-        try
-        {
-            // EncodingOnly is pinned explicitly. A key rebuilt from an encoding already defaults to it, but saying
-            // so keeps the intent visible and immune to an upstream default change — and it is the only format a
-            // seedless key can produce.
-            key = MLDsaPrivateKeyParameters.FromEncoding(parameters, privateKey)
-                .WithPreferredFormat(MLDsaPrivateKeyParameters.Format.EncodingOnly);
-        }
-        catch (Exception ex) when (IsKeyInputFailure(ex))
-        {
-            throw new ArgumentException(
-                $"The bytes are not a valid ML-DSA private key for {parameterSet}.", nameof(privateKey), ex);
-        }
-
-        return PemEnvelope.WritePrivateKeyPem(PrivateKeyInfoFactory.CreatePrivateKeyInfo(key), password);
-    }
+        => PemCodec.ToPrivateKeyPem(privateKey, parameterSet, password);
 
     /// <inheritdoc />
     public (byte[] publicKey, MLDsaParameterSet parameterSet) FromPublicKeyPem(string pem)
-    {
-        if (pem is null) throw new ArgumentNullException(nameof(pem));
-
-        if (PemEnvelope.ReadPublicKey(pem, nameof(pem)) is not MLDsaPublicKeyParameters key)
-            throw new ArgumentException("The PEM does not contain an ML-DSA public key.", nameof(pem));
-
-        return (key.GetEncoded(), MLParameterSets.FromBcParameters(key.Parameters, nameof(pem)));
-    }
+        => PemCodec.FromPublicKeyPem(pem);
 
     /// <inheritdoc />
     public (byte[] privateKey, MLDsaParameterSet parameterSet) FromPrivateKeyPem(string pem, char[]? password = null)
+        => PemCodec.FromPrivateKeyPem(pem, password);
+
+    // Binds the shared codec to BouncyCastle's ML-DSA types.
+    private sealed class Codec : MLKeyPemCodec<
+        MLDsaParameterSet, MLDsaParameters, MLDsaPublicKeyParameters, MLDsaPrivateKeyParameters, MLDsaPrivateKeyParameters.Format>
     {
-        if (pem is null) throw new ArgumentNullException(nameof(pem));
+        protected override string Family => "ML-DSA";
 
-        if (PemEnvelope.ReadPrivateKey(pem, password, nameof(pem)) is not MLDsaPrivateKeyParameters key)
-            throw new ArgumentException("The PEM does not contain an ML-DSA private key.", nameof(pem));
+        protected override MLDsaPrivateKeyParameters.Format SeedOnly => MLDsaPrivateKeyParameters.Format.SeedOnly;
+        protected override MLDsaPrivateKeyParameters.Format EncodingOnly => MLDsaPrivateKeyParameters.Format.EncodingOnly;
+        protected override MLDsaPrivateKeyParameters.Format SeedAndEncoding => MLDsaPrivateKeyParameters.Format.SeedAndEncoding;
 
-        // GetEncoded returns the expanded FIPS 204 key whatever format the PEM stored: a seed-only key is expanded
-        // here, so the caller always receives bytes that IMLDsaService.Sign accepts.
-        return (key.GetEncoded(), MLParameterSets.FromBcParameters(key.Parameters, nameof(pem)));
+        protected override MLDsaParameters ToParameters(MLDsaParameterSet parameterSet)
+            => MLParameterSets.ToBcParameters(parameterSet);
+
+        protected override AsymmetricCipherKeyPair GenerateKeyPair(MLDsaParameters parameters)
+        {
+            var generator = new MLDsaKeyPairGenerator();
+            generator.Init(new MLDsaKeyGenerationParameters(SecureRandomProvider.Shared, parameters));
+            return generator.GenerateKeyPair();
+        }
+
+        protected override MLDsaPrivateKeyParameters WithPreferredFormat(
+            MLDsaPrivateKeyParameters key, MLDsaPrivateKeyParameters.Format format)
+            => key.WithPreferredFormat(format);
+
+        protected override MLDsaPublicKeyParameters DecodePublicKey(MLDsaParameters parameters, byte[] encoding)
+            => MLDsaPublicKeyParameters.FromEncoding(parameters, encoding);
+
+        protected override MLDsaPrivateKeyParameters DecodePrivateKey(MLDsaParameters parameters, byte[] encoding)
+            => MLDsaPrivateKeyParameters.FromEncoding(parameters, encoding);
+
+        protected override (byte[] Encoding, MLDsaParameterSet ParameterSet) EncodePublicKey(
+            MLDsaPublicKeyParameters key, string paramName)
+            => (key.GetEncoded(), MLParameterSets.FromBcParameters(key.Parameters, paramName));
+
+        protected override (byte[] Encoding, MLDsaParameterSet ParameterSet) EncodePrivateKey(
+            MLDsaPrivateKeyParameters key, string paramName)
+            => (key.GetEncoded(), MLParameterSets.FromBcParameters(key.Parameters, paramName));
     }
-
-    // Maps the library's PEM format enum onto BouncyCastle's encoding preference.
-    private static MLDsaPrivateKeyParameters.Format ToBcFormat(MLPrivateKeyPemFormat format) => format switch
-    {
-        MLPrivateKeyPemFormat.Seed => MLDsaPrivateKeyParameters.Format.SeedOnly,
-        MLPrivateKeyPemFormat.ExpandedKey => MLDsaPrivateKeyParameters.Format.EncodingOnly,
-        MLPrivateKeyPemFormat.SeedAndExpandedKey => MLDsaPrivateKeyParameters.Format.SeedAndEncoding,
-        _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unsupported private-key PEM format."),
-    };
-
-    // A key of the wrong length or a bad encoding surfaces from BouncyCastle as an ArgumentException, and any
-    // internal CryptoException is caught alongside it, so callers only ever see the library's own exceptions.
-    // Null guards and enum mapping both run before the try, so they are never routed through here.
-    private static bool IsKeyInputFailure(Exception ex) => ex is ArgumentException or CryptoException;
 }

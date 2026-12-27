@@ -9,6 +9,10 @@ namespace Enigma.Core;
 public enum RsaSignatureAlgorithm
 {
     /// <summary>SHA-1 with RSA.</summary>
+    /// <remarks>
+    /// Collisions in SHA-1 are practical, so a signature made on one document can be valid for another. Provided to
+    /// verify existing signatures; do not sign with it.
+    /// </remarks>
     Sha1WithRsa,
 
     /// <summary>SHA-256 with RSA. The library-wide default.</summary>

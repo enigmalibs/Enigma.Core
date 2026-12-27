@@ -7,9 +7,8 @@ using Xunit;
 namespace Enigma.Core.UnitTests.BlockCiphers;
 
 /// <summary>
-/// The service must not take ownership of caller-supplied streams: BouncyCastle's CipherStream disposes
-/// the stream it wraps, so without the non-disposing wrapper the service would silently close the
-/// caller's output (encrypt) or input (decrypt) stream. A closed <see cref="MemoryStream"/> reports
+/// The service must not take ownership of caller-supplied streams: it leaves the output (encrypt) and
+/// input (decrypt) streams open. A closed <see cref="MemoryStream"/> reports
 /// <c>CanWrite</c>/<c>CanRead</c> == false, which these tests use to detect the regression.
 /// </summary>
 public class BlockCipherStreamLifetimeTests

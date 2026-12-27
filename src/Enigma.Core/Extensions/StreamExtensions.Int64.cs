@@ -1,13 +1,11 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Enigma.Core.Extensions;
 
-/// <summary>
-/// Int64 stream extensions
-/// </summary>
-public static class StreamExtensionsInt64
+public static partial class StreamExtensions
 {
     /// <summary>
     /// Stream extensions
@@ -19,152 +17,72 @@ public static class StreamExtensionsInt64
         /// Write Int64 value
         /// </summary>
         /// <param name="value">Value</param>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public void WriteLong(long value)
-        {
-            var data = new byte[8];
-            data[0] = (byte)value;
-            data[1] = (byte)(value >> 8);
-            data[2] = (byte)(value >> 16);
-            data[3] = (byte)(value >> 24);
-            data[4] = (byte)(value >> 32);
-            data[5] = (byte)(value >> 40);
-            data[6] = (byte)(value >> 48);
-            data[7] = (byte)(value >> 56);
-            stream.Write(data, 0, 8);
-        }
+            => LittleEndianStream.Write(stream, (ulong)value, sizeof(long));
 
         /// <summary>
         /// Asynchronously write Int64 value
         /// </summary>
         /// <param name="value">Value</param>
         /// <param name="cancellationToken">Cancellation token</param>
-        public async Task WriteLongAsync(long value, CancellationToken cancellationToken = default)
-        {
-            var data = new byte[8];
-            data[0] = (byte)value;
-            data[1] = (byte)(value >> 8);
-            data[2] = (byte)(value >> 16);
-            data[3] = (byte)(value >> 24);
-            data[4] = (byte)(value >> 32);
-            data[5] = (byte)(value >> 40);
-            data[6] = (byte)(value >> 48);
-            data[7] = (byte)(value >> 56);
-            await stream.WriteAsync(data, 0, 8, cancellationToken).ConfigureAwait(false);
-        }
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
+        public Task WriteLongAsync(long value, CancellationToken cancellationToken = default)
+            => LittleEndianStream.WriteAsync(stream, (ulong)value, sizeof(long), cancellationToken);
 
         /// <summary>
         /// Read Int64 value
         /// </summary>
         /// <returns>Int64 value</returns>
-        /// <exception cref="IOException"></exception>
+        /// <exception cref="IOException">The stream ended before the whole value was read.</exception>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public long ReadLong()
-        {
-            var buffer = new byte[8];
-            StreamReadHelpers.ReadExact(stream, buffer, 0, 8);
-            return (long)buffer[0]
-                 | ((long)buffer[1] << 8)
-                 | ((long)buffer[2] << 16)
-                 | ((long)buffer[3] << 24)
-                 | ((long)buffer[4] << 32)
-                 | ((long)buffer[5] << 40)
-                 | ((long)buffer[6] << 48)
-                 | ((long)buffer[7] << 56);
-        }
+            => (long)LittleEndianStream.Read(stream, sizeof(long));
 
         /// <summary>
         /// Asynchronously read Int64 value
         /// </summary>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Int64 value</returns>
-        /// <exception cref="IOException"></exception>
+        /// <exception cref="IOException">The stream ended before the whole value was read.</exception>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public async Task<long> ReadLongAsync(CancellationToken cancellationToken = default)
-        {
-            var buffer = new byte[8];
-            await StreamReadHelpers.ReadExactAsync(stream, buffer, 0, 8, cancellationToken).ConfigureAwait(false);
-            return (long)buffer[0]
-                 | ((long)buffer[1] << 8)
-                 | ((long)buffer[2] << 16)
-                 | ((long)buffer[3] << 24)
-                 | ((long)buffer[4] << 32)
-                 | ((long)buffer[5] << 40)
-                 | ((long)buffer[6] << 48)
-                 | ((long)buffer[7] << 56);
-        }
+            => (long)await LittleEndianStream.ReadAsync(stream, sizeof(long), cancellationToken).ConfigureAwait(false);
 
         /// <summary>
         /// Write unsigned Int64 value
         /// </summary>
         /// <param name="value">Value</param>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public void WriteULong(ulong value)
-        {
-            var data = new byte[8];
-            data[0] = (byte)value;
-            data[1] = (byte)(value >> 8);
-            data[2] = (byte)(value >> 16);
-            data[3] = (byte)(value >> 24);
-            data[4] = (byte)(value >> 32);
-            data[5] = (byte)(value >> 40);
-            data[6] = (byte)(value >> 48);
-            data[7] = (byte)(value >> 56);
-            stream.Write(data, 0, 8);
-        }
+            => LittleEndianStream.Write(stream, value, sizeof(ulong));
 
         /// <summary>
         /// Asynchronously write unsigned Int64 value
         /// </summary>
         /// <param name="value">Value</param>
         /// <param name="cancellationToken">Cancellation token</param>
-        public async Task WriteULongAsync(ulong value, CancellationToken cancellationToken = default)
-        {
-            var data = new byte[8];
-            data[0] = (byte)value;
-            data[1] = (byte)(value >> 8);
-            data[2] = (byte)(value >> 16);
-            data[3] = (byte)(value >> 24);
-            data[4] = (byte)(value >> 32);
-            data[5] = (byte)(value >> 40);
-            data[6] = (byte)(value >> 48);
-            data[7] = (byte)(value >> 56);
-            await stream.WriteAsync(data, 0, 8, cancellationToken).ConfigureAwait(false);
-        }
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
+        public Task WriteULongAsync(ulong value, CancellationToken cancellationToken = default)
+            => LittleEndianStream.WriteAsync(stream, value, sizeof(ulong), cancellationToken);
 
         /// <summary>
         /// Read unsigned Int64 value
         /// </summary>
         /// <returns>Unsigned Int64 value</returns>
-        /// <exception cref="IOException"></exception>
+        /// <exception cref="IOException">The stream ended before the whole value was read.</exception>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public ulong ReadULong()
-        {
-            var buffer = new byte[8];
-            StreamReadHelpers.ReadExact(stream, buffer, 0, 8);
-            return (ulong)buffer[0]
-                 | ((ulong)buffer[1] << 8)
-                 | ((ulong)buffer[2] << 16)
-                 | ((ulong)buffer[3] << 24)
-                 | ((ulong)buffer[4] << 32)
-                 | ((ulong)buffer[5] << 40)
-                 | ((ulong)buffer[6] << 48)
-                 | ((ulong)buffer[7] << 56);
-        }
+            => LittleEndianStream.Read(stream, sizeof(ulong));
 
         /// <summary>
         /// Asynchronously read unsigned Int64 value
         /// </summary>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Unsigned Int64 value</returns>
-        /// <exception cref="IOException"></exception>
-        public async Task<ulong> ReadULongAsync(CancellationToken cancellationToken = default)
-        {
-            var buffer = new byte[8];
-            await StreamReadHelpers.ReadExactAsync(stream, buffer, 0, 8, cancellationToken).ConfigureAwait(false);
-            return (ulong)buffer[0]
-                 | ((ulong)buffer[1] << 8)
-                 | ((ulong)buffer[2] << 16)
-                 | ((ulong)buffer[3] << 24)
-                 | ((ulong)buffer[4] << 32)
-                 | ((ulong)buffer[5] << 40)
-                 | ((ulong)buffer[6] << 48)
-                 | ((ulong)buffer[7] << 56);
-        }
+        /// <exception cref="IOException">The stream ended before the whole value was read.</exception>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
+        public Task<ulong> ReadULongAsync(CancellationToken cancellationToken = default)
+            => LittleEndianStream.ReadAsync(stream, sizeof(ulong), cancellationToken);
     }
 }
