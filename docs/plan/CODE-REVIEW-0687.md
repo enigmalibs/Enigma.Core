@@ -1,6 +1,6 @@
 # CODE-REVIEW-0687 — [Low] Cut stream helper allocations
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-0687-stream-allocations`
 **Run:** review/2026-12-27-review-fixes

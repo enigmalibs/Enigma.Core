@@ -26,12 +26,8 @@ public static class StreamExtensionsBytes
         /// <param name="value">Byte value</param>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
-        public async Task WriteByteAsync(byte value, CancellationToken cancellationToken = default)
-        {
-            if (stream is null) throw new ArgumentNullException(nameof(stream));
-
-            await stream.WriteAsync([value], 0, 1, cancellationToken).ConfigureAwait(false);
-        }
+        public Task WriteByteAsync(byte value, CancellationToken cancellationToken = default)
+            => LittleEndianStream.WriteAsync(stream, value, sizeof(byte), cancellationToken);
 
         /// <summary>
         /// Asynchronously read byte value
@@ -41,13 +37,7 @@ public static class StreamExtensionsBytes
         /// <exception cref="IOException">The stream ended before all the bytes were read.</exception>
         /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public async Task<byte> ReadByteAsync(CancellationToken cancellationToken = default)
-        {
-            if (stream is null) throw new ArgumentNullException(nameof(stream));
-
-            var buffer = new byte[sizeof(byte)];
-            await StreamReadHelpers.ReadExactAsync(stream, buffer, 0, sizeof(byte), cancellationToken).ConfigureAwait(false);
-            return buffer[0];
-        }
+            => (byte)await LittleEndianStream.ReadAsync(stream, sizeof(byte), cancellationToken).ConfigureAwait(false);
 
         /// <summary>
         /// Write bytes

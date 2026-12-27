@@ -46,9 +46,10 @@ Changes since 2.0.0, collected here for the next release's notes.
 - An undefined `PaddingScheme` throws `ArgumentOutOfRangeException` for `padding` in ECB and CBC mode.
 - Decoding invalid hexadecimal text throws `FormatException`, like Base64 and Base32, instead of
   `IOException` or `IndexOutOfRangeException`.
-- The byte, length-value and tag-length-value stream extensions check their arguments before touching the
-  stream: `ArgumentNullException` and `ArgumentOutOfRangeException` replace `NullReferenceException` and
-  `OverflowException`, and a refused record no longer leaves its tag behind.
+- The typed stream extensions (`WriteInt`, `ReadDouble`, …) no longer allocate a buffer per call.
+- All stream extensions check their arguments before touching the stream: `ArgumentNullException` and
+  `ArgumentOutOfRangeException` replace `NullReferenceException` and `OverflowException`, and a refused
+  record no longer leaves its tag behind.
 - Block and stream ciphers use asynchronous I/O only, so they work on streams that refuse synchronous calls,
   such as an ASP.NET Core request or response body. The last flush now covers the final block, and a
   cancelled encryption no longer writes one.

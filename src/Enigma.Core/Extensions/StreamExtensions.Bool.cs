@@ -20,50 +20,36 @@ public static class StreamExtensionsBool
         /// Write bool value
         /// </summary>
         /// <param name="value">Value</param>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public void WriteBool(bool value)
-        {
-            var data = BitConverter.GetBytes(value);
-            if (!BitConverter.IsLittleEndian) Array.Reverse(data);
-            stream.Write(data, 0, data.Length);
-        }
+            => LittleEndianStream.Write(stream, value ? 1UL : 0UL, sizeof(bool));
 
         /// <summary>
         /// Asynchronously write bool value
         /// </summary>
         /// <param name="value">Value</param>
         /// <param name="cancellationToken">Cancellation token</param>
-        public async Task WriteBoolAsync(bool value, CancellationToken cancellationToken = default)
-        {
-            var data = BitConverter.GetBytes(value);
-            if (!BitConverter.IsLittleEndian) Array.Reverse(data);
-            await stream.WriteAsync(data, 0, data.Length, cancellationToken).ConfigureAwait(false);
-        }
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
+        public Task WriteBoolAsync(bool value, CancellationToken cancellationToken = default)
+            => LittleEndianStream.WriteAsync(stream, value ? 1UL : 0UL, sizeof(bool), cancellationToken);
 
         /// <summary>
         /// Read bool value
         /// </summary>
         /// <returns>Bool value</returns>
-        /// <exception cref="IOException"></exception>
+        /// <exception cref="IOException">The stream ended before the whole value was read.</exception>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public bool ReadBool()
-        {
-            var buffer = new byte[sizeof(bool)];
-            StreamReadHelpers.ReadExact(stream, buffer, 0, sizeof(bool));
-            if (!BitConverter.IsLittleEndian) Array.Reverse(buffer);
-            return BitConverter.ToBoolean(buffer, 0);
-        }
+            => LittleEndianStream.Read(stream, sizeof(bool)) != 0;
 
         /// <summary>
         /// Asynchronously read bool value
         /// </summary>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>Bool value</returns>
-        /// <exception cref="IOException"></exception>
+        /// <exception cref="IOException">The stream ended before the whole value was read.</exception>
+        /// <exception cref="ArgumentNullException">The stream is <see langword="null"/>.</exception>
         public async Task<bool> ReadBoolAsync(CancellationToken cancellationToken = default)
-        {
-            var buffer = new byte[sizeof(bool)];
-            await StreamReadHelpers.ReadExactAsync(stream, buffer, 0, sizeof(bool), cancellationToken).ConfigureAwait(false);
-            if (!BitConverter.IsLittleEndian) Array.Reverse(buffer);
-            return BitConverter.ToBoolean(buffer, 0);
-        }
+            => await LittleEndianStream.ReadAsync(stream, sizeof(bool), cancellationToken).ConfigureAwait(false) != 0;
     }
 }
