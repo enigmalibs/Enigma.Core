@@ -22,8 +22,12 @@ public static class StreamExtensionsLengthValue
         /// Write value length and value
         /// </summary>
         /// <param name="value">Value</param>
+        /// <exception cref="ArgumentNullException">The stream or <paramref name="value"/> is <see langword="null"/>.</exception>
         public void WriteLengthValue(byte[] value)
         {
+            if (stream is null) throw new ArgumentNullException(nameof(stream));
+            if (value is null) throw new ArgumentNullException(nameof(value));
+
             stream.WriteInt(value.Length);
             stream.WriteBytes(value);
         }
@@ -33,8 +37,12 @@ public static class StreamExtensionsLengthValue
         /// </summary>
         /// <param name="value">Value</param>
         /// <param name="cancellationToken">Cancellation token</param>
+        /// <exception cref="ArgumentNullException">The stream or <paramref name="value"/> is <see langword="null"/>.</exception>
         public async Task WriteLengthValueAsync(byte[] value, CancellationToken cancellationToken = default)
         {
+            if (stream is null) throw new ArgumentNullException(nameof(stream));
+            if (value is null) throw new ArgumentNullException(nameof(value));
+
             await stream.WriteIntAsync(value.Length, cancellationToken).ConfigureAwait(false);
             await stream.WriteBytesAsync(value, cancellationToken).ConfigureAwait(false);
         }

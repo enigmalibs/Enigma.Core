@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,8 +23,12 @@ public static class StreamExtensionsTagLengthValue
         /// </summary>
         /// <param name="tag">Tag</param>
         /// <param name="value">Value</param>
+        /// <exception cref="ArgumentNullException">The stream or <paramref name="value"/> is <see langword="null"/>.</exception>
         public void WriteTagLengthValue(ushort tag, byte[] value)
         {
+            if (stream is null) throw new ArgumentNullException(nameof(stream));
+            if (value is null) throw new ArgumentNullException(nameof(value));
+
             stream.WriteUShort(tag);
             stream.WriteLengthValue(value);
         }
@@ -34,8 +39,12 @@ public static class StreamExtensionsTagLengthValue
         /// <param name="tag">Tag</param>
         /// <param name="value">Value</param>
         /// <param name="cancellationToken">Cancellation token</param>
+        /// <exception cref="ArgumentNullException">The stream or <paramref name="value"/> is <see langword="null"/>.</exception>
         public async Task WriteTagLengthValueAsync(ushort tag, byte[] value, CancellationToken cancellationToken = default)
         {
+            if (stream is null) throw new ArgumentNullException(nameof(stream));
+            if (value is null) throw new ArgumentNullException(nameof(value));
+
             await stream.WriteUShortAsync(tag, cancellationToken).ConfigureAwait(false);
             await stream.WriteLengthValueAsync(value, cancellationToken).ConfigureAwait(false);
         }

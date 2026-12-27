@@ -1,6 +1,6 @@
 # CODE-REVIEW-35C5 — [Medium] Guard stream extension inputs
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-35c5-guard-stream-extensions`
 **Run:** review/2026-12-27-review-fixes
