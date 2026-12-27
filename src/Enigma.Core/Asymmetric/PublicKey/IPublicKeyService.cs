@@ -22,12 +22,12 @@ namespace Enigma.Core.Asymmetric.PublicKey;
 public interface IPublicKeyService
 {
     /// <summary>Generates a fresh RSA key and returns it as a handle carrying both halves.</summary>
-    /// <param name="keySizeBits">The RSA modulus size in bits. Larger keys are stronger but slower; 2048 is the recommended minimum. Defaults to 2048.</param>
+    /// <param name="keySizeBits">The RSA modulus size in bits. Larger keys are stronger but slower; 2048 is the minimum and the default.</param>
     /// <returns>
     /// A handle over the generated private key, from which the public half is derived. Serialize either half with
     /// <see cref="RsaKey.ExportPublicKeyPem"/> / <see cref="RsaKey.ExportPrivateKeyPem"/>.
     /// </returns>
-    /// <exception cref="System.ArgumentException"><paramref name="keySizeBits"/> is not greater than zero.</exception>
+    /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="keySizeBits"/> is less than 2048.</exception>
     RsaKey GenerateRsaKey(int keySizeBits = 2048);
 
     /// <summary>Encrypts data with an RSA public key using PKCS#1 v1.5 padding.</summary>

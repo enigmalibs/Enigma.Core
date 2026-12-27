@@ -15,6 +15,8 @@ Changes since 2.0.0, collected here for the next release's notes.
   to the issuer certificate or that certificate is not a CA. It and `GenerateSelfSignedCertificate` also
   refuse a validity period that does not end after it starts. Each used to produce a certificate that
   could never validate.
+- `GenerateRsaKey` throws `ArgumentOutOfRangeException` below 2048 bits. Existing smaller keys still import
+  and work.
 - `ExportPkcs12` protects the key and the certificates with AES-256-CBC and PBKDF2-HMAC-SHA256 instead of
   3DES and 40-bit RC2. Software that knows only the old algorithms, such as Windows Server 2016 and
   earlier, cannot open the new archives. Existing archives still import.

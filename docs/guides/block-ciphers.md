@@ -9,17 +9,19 @@ Create a service for an algorithm with the matching factory method on `BlockCiph
 | Algorithm | Factory method |
 | --- | --- |
 | AES | `CreateAesService()` |
-| DES | `CreateDesService()` |
-| Triple DES (3DES / DESede) | `CreateTripleDesService()` |
-| Blowfish | `CreateBlowfishService()` |
+| DES — legacy | `CreateDesService()` |
+| Triple DES (3DES / DESede) — legacy | `CreateTripleDesService()` |
+| Blowfish — legacy | `CreateBlowfishService()` |
 | Twofish | `CreateTwofishService()` |
 | Serpent | `CreateSerpentService()` |
 | Camellia | `CreateCamelliaService()` |
-| CAST-128 (CAST5) | `CreateCast128Service()` |
-| IDEA | `CreateIdeaService()` |
+| CAST-128 (CAST5) — legacy | `CreateCast128Service()` |
+| IDEA — legacy | `CreateIdeaService()` |
 | SEED | `CreateSeedService()` |
 | ARIA | `CreateAriaService()` |
 | SM4 | `CreateSm4Service()` |
+
+Use the ciphers marked *legacy* only to read or exchange existing data. DES is broken: its 56-bit key can be found by brute force. The other four have a 64-bit block, which leaks information once enough data (tens of gigabytes) is encrypted under one key. For new work, choose AES.
 
 Each factory method accepts an optional `int bufferSize = CryptoDefaults.StreamBufferSize` (4096 bytes) that sizes the internal stream-processing buffer.
 

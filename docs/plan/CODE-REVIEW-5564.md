@@ -1,6 +1,6 @@
 # CODE-REVIEW-5564 — [Medium] Floor RSA size, flag weak algos
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-5564-weak-choices`
 **Run:** review/2026-12-27-review-fixes
