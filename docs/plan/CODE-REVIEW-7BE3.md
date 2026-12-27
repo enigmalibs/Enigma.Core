@@ -1,6 +1,6 @@
 # CODE-REVIEW-7BE3 — [Low] Clean up stale leftovers
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-7be3-stale-leftovers`
 **Run:** review/2026-12-27-review-fixes

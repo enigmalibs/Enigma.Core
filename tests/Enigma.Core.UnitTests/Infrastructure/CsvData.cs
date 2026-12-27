@@ -29,7 +29,6 @@ internal static class CsvData
     /// <summary>Decodes a single hexadecimal CSV field into its raw bytes.</summary>
     /// <param name="value">The hex-encoded field.</param>
     /// <returns>The decoded bytes.</returns>
-    // Self-contained: uses System.Convert.FromHexString so the harness takes no dependency on the
-    // HexService (which is a stub until the Encoding feature lands).
+    // System.Convert, not the library's own HexService: test vectors must not be decoded by the code under test.
     public static byte[] Hex(string value) => Convert.FromHexString(value);
 }

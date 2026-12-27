@@ -46,7 +46,8 @@ Directory.Build.props                Shared build defaults (Authors, Copyright, 
 Directory.Packages.props             Central Package Management (all package versions pinned here)
 .editorconfig                        Code style + analyzer severities
 global.json                          SDK 10.0.100 (latestFeature); test runner = Microsoft.Testing.Platform
-src/Enigma.Core/                     The library
+src/Enigma.Core/                     The library; at its root: CryptoDefaults, RsaSignatureAlgorithm
+  Symmetric/                         CipherPump: the one streaming loop behind block and stream ciphers
   Symmetric/BlockCiphers/            AES, DES, 3DES, Blowfish, Twofish, Serpent, Camellia, CAST5, IDEA, SEED, ARIA, SM4
   Symmetric/StreamCiphers/           ChaCha20, ChaCha20-RFC7539, Salsa20
   Padding/                           None, PKCS#7, ISO 7816-4, ISO 10126-2, ANSI X9.23
@@ -60,8 +61,9 @@ src/Enigma.Core/                     The library
   Asymmetric/Pqc/                    ML-KEM, ML-DSA (+ PEM serialization per family)
   Certificates/                      X.509 generation, CSR, issuance, chain validation, CRL, PKCS#12/DER, info
   Extensions/                        ByteArrayExtensions, StringExtensions, StreamExtensions (typed sync/async stream I/O)
-  Internal/                          Cross-category internals (PemEnvelope: the one PEM/PBES2 implementation)
-  Utils/                             RandomUtils, CryptoDefaults
+  Internal/                          Cross-category internals (PemEnvelope: the one PEM/PBES2 implementation;
+                                     SecureRandomProvider: the one source of random bytes)
+  Utils/                             RandomUtils
 tests/Enigma.Core.UnitTests/         xUnit v3 test suite (mirrors the src category layout)
   Api/                               Public-surface guard tests (incl. BouncyCastleIsolationTests)
   Infrastructure/                    Shared test helpers (incl. the BouncyCastleIsolation reflection walk)
@@ -73,7 +75,7 @@ docs/                                Guides, samples, and the dev-workflow track
 - Multi-targets **`netstandard2.0;net10.0`** — .NET Standard 2.0 for reach, plus every .NET LTS still in
   support. Tests run on `net10.0`.
 - Runtime dependency: **BouncyCastle.Cryptography 2.7.0** (all TFMs).
-- `System.Buffers` (Span/Memory support) and **PolySharp** (compile-only C# polyfills,
+- `System.Buffers` (`ArrayPool`; it does not bring `Span`) and **PolySharp** (compile-only C# polyfills,
   `PrivateAssets=all`) are referenced on **netstandard2.0 only**; both are framework-provided or
   unnecessary on net10.0.
 - All versions are managed centrally in `Directory.Packages.props` (do not put `Version=` on
