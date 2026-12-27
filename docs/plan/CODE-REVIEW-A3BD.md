@@ -1,6 +1,6 @@
 # CODE-REVIEW-A3BD — [Medium] Move tests to xunit.v3 4.x
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-a3bd-xunit-4`
 **Run:** review/2026-12-27-review-fixes

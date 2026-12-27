@@ -51,7 +51,7 @@ records in `docs/done/<ID>.md`. Row order is the work order (append new items la
 | CODE-REVIEW-A087 | [High] Map wrong passphrase failures                                          | DONE   | docs/plan/CODE-REVIEW-A087.md |
 | CODE-REVIEW-A1F7 | [High] Reject stale or foreign CRLs                                           | DONE   | docs/plan/CODE-REVIEW-A1F7.md |
 | CODE-REVIEW-5BA6 | [Medium] Drop the end-of-life net8.0                                          | DONE   | docs/plan/CODE-REVIEW-5BA6.md |
-| CODE-REVIEW-A3BD | [Medium] Move tests to xunit.v3 4.x                                           | TODO   | docs/plan/CODE-REVIEW-A3BD.md |
+| CODE-REVIEW-A3BD | [Medium] Move tests to xunit.v3 4.x                                           | DONE   | docs/plan/CODE-REVIEW-A3BD.md |
 | CODE-REVIEW-4785 | [Medium] Contain BouncyCastle exceptions                                      | TODO   | docs/plan/CODE-REVIEW-4785.md |
 | CODE-REVIEW-35C5 | [Medium] Guard stream extension inputs                                        | TODO   | docs/plan/CODE-REVIEW-35C5.md |
 | CODE-REVIEW-3701 | [Medium] Validate otpauth URIs on parse                                       | TODO   | docs/plan/CODE-REVIEW-3701.md |

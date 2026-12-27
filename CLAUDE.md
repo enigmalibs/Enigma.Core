@@ -91,7 +91,13 @@ dotnet test --solution Enigma.Core.slnx -c Release
 dotnet pack src/Enigma.Core/Enigma.Core.csproj -c Release -o ./artifacts
 ```
 
-Tests are **MTP-native**: `xunit.v3` + `coverlet.collector`, with **no** `Microsoft.NET.Test.Sdk`.
+Tests are **MTP-native**: `xunit.v3` 4.x + `Microsoft.Testing.Extensions.CodeCoverage`, with **no**
+`Microsoft.NET.Test.Sdk` and **no** `coverlet.collector` (Microsoft.Testing.Platform does not host it).
+
+```bash
+# Coverage report, written to TestResults/ next to the test assembly
+dotnet test --solution Enigma.Core.slnx -c Release -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
+```
 
 ## Conventions
 
