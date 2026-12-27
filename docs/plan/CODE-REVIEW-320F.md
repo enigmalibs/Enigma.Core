@@ -1,6 +1,6 @@
 # CODE-REVIEW-320F — [Low] Share the BouncyCastle guard walk
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-320f-shared-isolation-guard`
 **Run:** review/2026-12-27-review-fixes

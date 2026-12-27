@@ -69,7 +69,7 @@ records in `docs/done/<ID>.md`. Row order is the work order (append new items la
 | CODE-REVIEW-34D2 | [Low] Inject the clock, share the RNG                                         | DONE   | docs/plan/CODE-REVIEW-34D2.md |
 | CODE-REVIEW-0687 | [Low] Cut stream helper allocations                                           | DONE   | docs/plan/CODE-REVIEW-0687.md |
 | CODE-REVIEW-65C6 | [Low] Key factories by algorithm enum                                         | DONE   | docs/plan/CODE-REVIEW-65C6.md |
-| CODE-REVIEW-320F | [Low] Share the BouncyCastle guard walk                                       | TODO   | docs/plan/CODE-REVIEW-320F.md |
+| CODE-REVIEW-320F | [Low] Share the BouncyCastle guard walk                                       | DONE   | docs/plan/CODE-REVIEW-320F.md |
 | CODE-REVIEW-1230 | [Low] Name extensions by receiver type                                        | TODO   | docs/plan/CODE-REVIEW-1230.md |
 | CODE-REVIEW-668F | [Low] Remove unexplained null-forgiving                                       | TODO   | docs/plan/CODE-REVIEW-668F.md |
 | CODE-REVIEW-7BE3 | [Low] Clean up stale leftovers                                                | TODO   | docs/plan/CODE-REVIEW-7BE3.md |

@@ -64,7 +64,7 @@ src/Enigma.Core/                     The library
   Utils/                             RandomUtils, CryptoDefaults
 tests/Enigma.Core.UnitTests/         xUnit v3 test suite (mirrors the src category layout)
   Api/                               Public-surface guard tests (incl. BouncyCastleIsolationTests)
-  Infrastructure/                    Shared test helpers
+  Infrastructure/                    Shared test helpers (incl. the BouncyCastleIsolation reflection walk)
 docs/                                Guides, samples, and the dev-workflow tracking artifacts
 ```
 
