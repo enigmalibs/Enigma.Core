@@ -1,6 +1,6 @@
 # CODE-REVIEW-D302 — [Medium] Make cipher I/O truly async
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-d302-cipher-pump`
 **Run:** review/2026-12-27-review-fixes

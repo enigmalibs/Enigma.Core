@@ -31,6 +31,9 @@ Changes since 2.0.0, collected here for the next release's notes.
 - The byte, length-value and tag-length-value stream extensions check their arguments before touching the
   stream: `ArgumentNullException` and `ArgumentOutOfRangeException` replace `NullReferenceException` and
   `OverflowException`, and a refused record no longer leaves its tag behind.
+- Block and stream ciphers use asynchronous I/O only, so they work on streams that refuse synchronous calls,
+  such as an ASP.NET Core request or response body. The last flush now covers the final block, and a
+  cancelled encryption no longer writes one.
 
 ---
 
