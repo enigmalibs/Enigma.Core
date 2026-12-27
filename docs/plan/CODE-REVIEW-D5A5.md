@@ -1,6 +1,6 @@
 # CODE-REVIEW-D5A5 — [Medium] Pin the PKCS#12 protection
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-d5a5-pkcs12-profile`
 **Run:** review/2026-12-27-review-fixes

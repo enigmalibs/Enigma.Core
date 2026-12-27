@@ -2,6 +2,9 @@ using System;
 using System.Security.Cryptography;
 using Enigma.Core.Asymmetric.PublicKey;
 using Enigma.Core.Certificates;
+using Org.BouncyCastle.Asn1.Nist;
+using Org.BouncyCastle.Asn1.Pkcs;
+using Org.BouncyCastle.Asn1.X509;
 using Xunit;
 
 namespace Enigma.Core.UnitTests.Certificates;
@@ -38,6 +41,45 @@ public class Pkcs12Tests(CertificateKeyFixture keys)
         // same public half. (Comparing the public PEM compares the modulus and exponent.)
         Assert.True(privateKey.HasPrivateKey);
         Assert.Equal(keys.RootPrivateKey.KeySizeBits, privateKey.KeySizeBits);
+        Assert.Equal(keys.RootPrivateKey.ExportPublicKeyPem(), privateKey.ExportPublicKeyPem());
+    }
+
+    // Pins the protection profile: BouncyCastle's defaults are 3DES and 40-bit RC2.
+    [Fact]
+    public void ExportPkcs12_ProtectsKeyAndCertificatesWithAes256AndPbkdf2Sha256()
+    {
+        var service = keys.NewService();
+        var cert = service.GenerateSelfSignedCertificate("CN=PFX Profile", keys.RootPrivateKey, NotBefore, NotAfter);
+
+        var protection = TestPkcs12Builder.ReadProtection(
+            service.ExportPkcs12(cert, keys.RootPrivateKey, "password123".ToCharArray()));
+
+        AssertProfile(protection.Key);
+        AssertProfile(protection.Certificates);
+
+        static void AssertProfile(AlgorithmIdentifier algorithm)
+        {
+            Assert.Equal(PkcsObjectIdentifiers.IdPbeS2, algorithm.Algorithm);
+            var parameters = PbeS2Parameters.GetInstance(algorithm.Parameters);
+            Assert.Equal(NistObjectIdentifiers.IdAes256Cbc, parameters.EncryptionScheme.Algorithm);
+            Assert.Equal(PkcsObjectIdentifiers.IdPbkdf2, parameters.KeyDerivationFunc.Algorithm);
+            Assert.Equal(PkcsObjectIdentifiers.IdHmacWithSha256,
+                Pbkdf2Params.GetInstance(parameters.KeyDerivationFunc.Parameters).Prf.Algorithm);
+        }
+    }
+
+    [Fact]
+    public void ImportPkcs12_ArchiveWithLegacyProtection_StillImports()
+    {
+        var service = keys.NewService();
+        var cert = service.GenerateSelfSignedCertificate("CN=PFX Legacy", keys.RootPrivateKey, NotBefore, NotAfter);
+        var password = "password123".ToCharArray();
+        var pfx = TestPkcs12Builder.CreateLegacyArchive(cert, keys.RootPrivateKey.ExportPrivateKeyPem(), password);
+        Assert.Equal(PkcsObjectIdentifiers.PbeWithShaAnd3KeyTripleDesCbc, TestPkcs12Builder.ReadProtection(pfx).Key.Algorithm);
+
+        var (certPem, privateKey) = service.ImportPkcs12(pfx, password);
+
+        Assert.Equal(service.GetCertificateInfo(cert).Thumbprint, service.GetCertificateInfo(certPem).Thumbprint);
         Assert.Equal(keys.RootPrivateKey.ExportPublicKeyPem(), privateKey.ExportPublicKeyPem());
     }
 

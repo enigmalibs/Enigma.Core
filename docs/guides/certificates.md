@@ -290,6 +290,16 @@ byte[] pfx = certificates.ExportPkcs12(
 (string certificatePem, RsaKey privateKey) = certificates.ImportPkcs12(pfx, pfxPassword);
 ```
 
+**How the archive is protected.** The key and the certificates are encrypted with
+AES-256-CBC, under a key derived with PBKDF2-HMAC-SHA256. Two limits come from
+BouncyCastle, which does not let them be changed: the derivation runs only 1,024
+iterations (an encrypted private-key PEM from this library uses 600,000), and the integrity
+check uses SHA-1. Guessing the password offline is therefore cheap, so use a long random
+password, and prefer the encrypted PEM when the recipient does not need a PFX.
+
+Software that knows only the older 3DES and RC2 protection, such as Windows Server 2016 and
+earlier, cannot open these archives. `ImportPkcs12` still reads archives protected that way.
+
 `ImportPkcs12` hands back a ready-to-use `RsaKey` — no private-key PEM is written
 or re-parsed on the way. If you do want a file, export one from the handle:
 

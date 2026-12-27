@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
+using Org.BouncyCastle.Asn1.Nist;
+using Org.BouncyCastle.Asn1.Pkcs;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -166,7 +168,12 @@ internal static class X509CertUtils
         for (var i = 0; i < chain.Count; i++)
             entries[i + 1] = new X509CertificateEntry(chain[i]);
 
-        var store = new Pkcs12StoreBuilder().Build();
+        // BouncyCastle's own defaults are 3DES for the key and 40-bit RC2 for the certificates. The iteration count
+        // (1024) and the SHA-1 integrity MAC are constants inside its store and cannot be raised from here.
+        var store = new Pkcs12StoreBuilder()
+            .SetKeyAlgorithm(NistObjectIdentifiers.IdAes256Cbc, PkcsObjectIdentifiers.IdHmacWithSha256)
+            .SetCertAlgorithm(NistObjectIdentifiers.IdAes256Cbc, PkcsObjectIdentifiers.IdHmacWithSha256)
+            .Build();
         store.SetKeyEntry(alias, new AsymmetricKeyEntry(privateKey), entries);
 
         using var stream = new MemoryStream();

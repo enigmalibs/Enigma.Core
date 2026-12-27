@@ -1,5 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Org.BouncyCastle.Asn1;
+using Org.BouncyCastle.Asn1.Pkcs;
+using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Crypto.Generators;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.OpenSsl;
@@ -45,6 +49,44 @@ internal static class TestPkcs12Builder
         using var stream = new MemoryStream();
         store.Save(stream, password, new SecureRandom());
         return stream.ToArray();
+    }
+
+    /// <summary>
+    /// Builds an archive protected the way this library did up to 2.0.0, which is still what much other software
+    /// writes: 3DES for the key, 40-bit RC2 for the certificate, both with a SHA-1 key derivation.
+    /// </summary>
+    internal static byte[] CreateLegacyArchive(string certificatePem, string privateKeyPem, char[] password)
+    {
+        using var keyReader = new StringReader(privateKeyPem);
+        var privateKey = (RsaPrivateCrtKeyParameters)new PemReader(keyReader).ReadObject();
+
+        var store = new Pkcs12StoreBuilder()
+            .SetKeyAlgorithm(PkcsObjectIdentifiers.PbeWithShaAnd3KeyTripleDesCbc)
+            .SetCertAlgorithm(PkcsObjectIdentifiers.PbewithShaAnd40BitRC2Cbc)
+            .Build();
+        store.SetKeyEntry("legacy", new AsymmetricKeyEntry(privateKey), [new X509CertificateEntry(ReadCertificate(certificatePem))]);
+
+        using var stream = new MemoryStream();
+        store.Save(stream, password, new SecureRandom());
+        return stream.ToArray();
+    }
+
+    /// <summary>
+    /// Reads, without the password, how an archive protects its key and its certificates. The key sits in a
+    /// shrouded bag of a plain content; the certificates sit in a content that is encrypted as a whole.
+    /// </summary>
+    internal static (AlgorithmIdentifier Key, AlgorithmIdentifier Certificates) ReadProtection(byte[] pkcs12)
+    {
+        var contents = Sequence(Pfx.GetInstance(pkcs12).AuthSafe.Content).Select(ContentInfo.GetInstance).ToList();
+        var plain = contents.Single(content => content.ContentType.Equals(PkcsObjectIdentifiers.Data));
+        var encrypted = contents.Single(content => content.ContentType.Equals(PkcsObjectIdentifiers.EncryptedData));
+
+        return (
+            EncryptedPrivateKeyInfo.GetInstance(SafeBag.GetInstance(Sequence(plain.Content).Single()).BagValue).EncryptionAlgorithm,
+            EncryptedData.GetInstance(encrypted.Content).EncryptionAlgorithm);
+
+        static Asn1Sequence Sequence(Asn1Encodable octets)
+            => Asn1Sequence.GetInstance(Asn1OctetString.GetInstance(octets).GetOctets());
     }
 
     /// <summary>Loads an archive and returns the subject DNs of the first key entry's certificate chain (leaf first).</summary>

@@ -131,6 +131,11 @@ public interface IX509CertificateService
     /// <param name="password">The passphrase protecting the produced PKCS#12. May be empty; must not be <see langword="null"/>.</param>
     /// <param name="chainPems">Additional chain certificates to include (for example the issuing CA), PEM-encoded, or <see langword="null"/> for none.</param>
     /// <returns>The PKCS#12 (PFX) archive. PKCS#12 is a binary format, so this is the one documented exception to the all-PEM contract.</returns>
+    /// <remarks>
+    /// The key and the certificates are encrypted with AES-256-CBC under a PBKDF2-HMAC-SHA256 key. The iteration
+    /// count is only 1024, far below that of an encrypted private-key PEM, so the archive is only as strong as
+    /// <paramref name="password"/>: use a long random one.
+    /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="privateKey"/> or <paramref name="password"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">An input PEM is empty or malformed, or <paramref name="privateKey"/> holds only a public key.</exception>
     byte[] ExportPkcs12(string certificatePem, RsaKey privateKey, char[] password, IReadOnlyList<string>? chainPems = null);
