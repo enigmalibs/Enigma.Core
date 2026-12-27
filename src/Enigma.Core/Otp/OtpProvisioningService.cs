@@ -45,18 +45,18 @@ public sealed class OtpProvisioningService : IOtpProvisioningService
                 : new ArgumentOutOfRangeException(nameof(parameters), outOfRangeValue, message);
 
         var algorithmName = AlgorithmToString(parameters.Algorithm);
-        var hasIssuer = !string.IsNullOrEmpty(parameters.Issuer);
+        var escapedIssuer = parameters.Issuer is { Length: > 0 } issuer ? Uri.EscapeDataString(issuer) : null;
         // Base32 secret is [A-Z2-7] only, so it needs no URI escaping; padding is stripped.
         var encodedSecret = _base32.Encode(parameters.Secret).TrimEnd('=');
 
         var sb = new StringBuilder(Scheme).Append(TotpType).Append('/');
-        if (hasIssuer)
-            sb.Append(Uri.EscapeDataString(parameters.Issuer!)).Append(':');
+        if (escapedIssuer is not null)
+            sb.Append(escapedIssuer).Append(':');
         sb.Append(Uri.EscapeDataString(parameters.AccountName));
 
         sb.Append("?secret=").Append(encodedSecret);
-        if (hasIssuer)
-            sb.Append("&issuer=").Append(Uri.EscapeDataString(parameters.Issuer!));
+        if (escapedIssuer is not null)
+            sb.Append("&issuer=").Append(escapedIssuer);
         sb.Append("&algorithm=").Append(algorithmName);
         sb.Append("&digits=").Append(parameters.Digits.ToString(CultureInfo.InvariantCulture));
         sb.Append("&period=").Append(parameters.PeriodSeconds.ToString(CultureInfo.InvariantCulture));

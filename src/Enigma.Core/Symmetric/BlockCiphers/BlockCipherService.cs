@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Security.Cryptography;
 using System.Threading;
@@ -150,7 +151,7 @@ public sealed class BlockCipherService : IBlockCipherService
 
             case BlockCipherMode.Cbc:
                 RequireIv(iv, mode);
-                if (iv!.Length != blockSize)
+                if (iv.Length != blockSize)
                     throw new ArgumentException(
                         $"CBC mode requires an IV of exactly {blockSize} bytes for '{engine.AlgorithmName}'; got {iv.Length}.",
                         nameof(iv));
@@ -160,7 +161,7 @@ public sealed class BlockCipherService : IBlockCipherService
                 RequireIv(iv, mode);
                 // CTR/SIC accepts an IV/nonce no longer than the block size; a 16-byte IV on a 64-bit
                 // block cipher is the common "IV-incompatible" misuse and is rejected here clearly.
-                if (iv!.Length > blockSize)
+                if (iv.Length > blockSize)
                     throw new ArgumentException(
                         $"CTR mode requires an IV/nonce no longer than the {blockSize}-byte block for '{engine.AlgorithmName}'; got {iv.Length}.",
                         nameof(iv));
@@ -172,7 +173,7 @@ public sealed class BlockCipherService : IBlockCipherService
                         $"GCM requires a 128-bit block cipher; '{engine.AlgorithmName}' uses a {blockSize * 8}-bit block.",
                         nameof(mode));
                 RequireIv(iv, mode);
-                if (iv!.Length == 0)
+                if (iv.Length == 0)
                     throw new ArgumentException("GCM mode requires a non-empty nonce.", nameof(iv));
                 if (!GcmMacSize.IsValid(gcmMacSizeBits))
                     throw new ArgumentException(GcmMacSize.RangeDescription, nameof(gcmMacSizeBits));
@@ -183,7 +184,7 @@ public sealed class BlockCipherService : IBlockCipherService
         }
     }
 
-    private static void RequireIv(byte[]? iv, BlockCipherMode mode)
+    private static void RequireIv([NotNull] byte[]? iv, BlockCipherMode mode)
     {
         if (iv is null)
             throw new ArgumentException($"An IV/nonce is required for {mode} mode.", nameof(iv));

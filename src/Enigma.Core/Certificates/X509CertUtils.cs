@@ -278,7 +278,7 @@ internal static class X509CertUtils
             var generalNames = GeneralNames.GetInstance(X509ExtensionUtilities.FromExtensionValue(extensionValue));
             var names = new List<string>();
             foreach (var name in generalNames.GetNames())
-                names.Add(name.Name.ToString()!);
+                names.Add(name.Name.ToString() ?? string.Empty);
             return names;
         }
         // A structurally invalid SAN extension is treated as "no SANs". BouncyCastle surfaces ASN.1 decode

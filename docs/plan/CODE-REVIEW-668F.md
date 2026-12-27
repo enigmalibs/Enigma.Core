@@ -1,6 +1,6 @@
 # CODE-REVIEW-668F — [Low] Remove unexplained null-forgiving
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-668f-null-forgiving`
 **Run:** review/2026-12-27-review-fixes
