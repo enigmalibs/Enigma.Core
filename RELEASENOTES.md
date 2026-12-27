@@ -1,3 +1,15 @@
+# Enigma.Core — Unreleased
+
+Changes since 2.0.0, collected here for the next release's notes.
+
+## Fixes
+
+- A wrong passphrase on a PBES2-encrypted private-key PEM now always throws `CryptographicException`.
+  About once in 256 attempts it used to surface as the `ArgumentException` that means "malformed PEM".
+  This covers `RsaKey.ImportPrivateKeyPem` and the ML-DSA and ML-KEM PEM services.
+
+---
+
 # Enigma.Core v2.0.0 Release Notes
 
 The first MAJOR release. **RSA key material now crosses the public surface as a reusable `RsaKey`

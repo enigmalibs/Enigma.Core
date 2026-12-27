@@ -229,6 +229,29 @@ public class RsaKeyTests(RsaKeyFixture keys)
         => Assert.Throws<CryptographicException>(() => RsaKey.ImportPrivateKeyPem(Pbes2FixturePem()));
 
     [Fact]
+    public void ImportPrivateKeyPem_Pbes2_EveryWrongPassword_ThrowsCryptographicException()
+    {
+        // About one wrong passphrase in 256 decrypts to bytes whose last block happens to be valid PKCS#7 padding,
+        // so the failure comes from parsing garbage rather than from the padding check. A single wrong passphrase
+        // almost never gets there; 2 000 of them against a fixed ciphertext reliably do, and always the same ones.
+        // The fixture uses a single PBKDF2 iteration only to keep that loop fast.
+        var pem = File.ReadAllText(Path.Combine("PublicKey", "pk_key_one_iteration.pem"));
+        Assert.True(RsaKey.ImportPrivateKeyPem(pem, "test1234".ToCharArray()).HasPrivateKey);
+
+        var parsedAsGarbage = 0;
+        for (var i = 0; i < 2000; i++)
+        {
+            var exception = Assert.Throws<CryptographicException>(
+                () => RsaKey.ImportPrivateKeyPem(pem, $"wrong-{i}".ToCharArray()));
+
+            if (exception.InnerException is ArgumentException)
+                parsedAsGarbage++;
+        }
+
+        Assert.True(parsedAsGarbage > 0, "no wrong passphrase passed the padding check: the case is not covered");
+    }
+
+    [Fact]
     public void ImportPrivateKeyPem_Legacy_WrongPassword_ThrowsCryptographicException()
         => Assert.Throws<CryptographicException>(
             () => RsaKey.ImportPrivateKeyPem(LegacyEncryptedPem(), "wrong-password".ToCharArray()));

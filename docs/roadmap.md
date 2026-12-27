@@ -48,7 +48,7 @@ records in `docs/done/<ID>.md`. Row order is the work order (append new items la
 | FEATURE-57A9     | Certificates on the RsaKey handle (BREAKING)                                  | DONE   | docs/plan/FEATURE-57A9.md     |
 | FEATURE-D254     | Checksum module (CRC-16 & CRC-32)                                             | DONE   | docs/plan/FEATURE-D254.md     |
 | FEATURE-19C7     | Release v2.0.0                                                                | DONE   | docs/plan/FEATURE-19C7.md     |
-| CODE-REVIEW-A087 | [High] Map wrong passphrase failures                                          | TODO   | docs/plan/CODE-REVIEW-A087.md |
+| CODE-REVIEW-A087 | [High] Map wrong passphrase failures                                          | DONE   | docs/plan/CODE-REVIEW-A087.md |
 | CODE-REVIEW-A1F7 | [High] Reject stale or foreign CRLs                                           | TODO   | docs/plan/CODE-REVIEW-A1F7.md |
 | CODE-REVIEW-5BA6 | [Medium] Drop the end-of-life net8.0                                          | TODO   | docs/plan/CODE-REVIEW-5BA6.md |
 | CODE-REVIEW-A3BD | [Medium] Move tests to xunit.v3 4.x                                           | TODO   | docs/plan/CODE-REVIEW-A3BD.md |

@@ -186,9 +186,25 @@ internal static class PemEnvelope
         return ReadMappingFailures(() =>
         {
             var encryptedKeyInfo = ParseEncryptedPrivateKeyInfo(content, paramName);
-            var keyInfo = PrivateKeyInfoFactory.CreatePrivateKeyInfo(password, encryptedKeyInfo);
+            var keyInfo = DecryptPrivateKeyInfo(password, encryptedKeyInfo);
             return PrivateKeyFactory.CreateKey(keyInfo);
         }, paramName);
+    }
+
+    // A wrong passphrase decrypts to random bytes, and about one in 256 of those still ends in valid PKCS#7
+    // padding. BouncyCastle then fails to parse the garbage as a PrivateKeyInfo, with a structural exception that
+    // ReadMappingFailures would report as a malformed PEM. The envelope itself has already parsed at this point, so
+    // any such failure means the decryption produced nonsense: a wrong passphrase, not a bad PEM.
+    private static PrivateKeyInfo DecryptPrivateKeyInfo(char[] password, EncryptedPrivateKeyInfo encryptedKeyInfo)
+    {
+        try
+        {
+            return PrivateKeyInfoFactory.CreatePrivateKeyInfo(password, encryptedKeyInfo);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidCastException or IOException)
+        {
+            throw new CryptographicException(DecryptionFailedMessage, ex);
+        }
     }
 
     // BouncyCastle reports a payload that is not a well-formed EncryptedPrivateKeyInfo as a bare ArgumentException

@@ -1,6 +1,6 @@
 # CODE-REVIEW-A087 — [High] Map wrong passphrase failures
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-a087-wrong-passphrase`
 **Run:** review/2026-12-27-review-fixes
