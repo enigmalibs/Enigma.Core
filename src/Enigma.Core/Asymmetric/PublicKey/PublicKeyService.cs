@@ -1,5 +1,6 @@
 using System;
 using System.Security.Cryptography;
+using Enigma.Core.Internal;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Digests;
 using Org.BouncyCastle.Crypto.Encodings;
@@ -33,7 +34,7 @@ public sealed class PublicKeyService : IPublicKeyService
                 $"An RSA key must have at least {MinimumKeySizeBits} bits.");
 
         var generator = new RsaKeyPairGenerator();
-        generator.Init(new KeyGenerationParameters(new SecureRandom(), keySizeBits));
+        generator.Init(new KeyGenerationParameters(SecureRandomProvider.Shared, keySizeBits));
         var pair = generator.GenerateKeyPair();
 
         // The private half alone is handed over: it is a CRT key, so the public half stays derivable from it and

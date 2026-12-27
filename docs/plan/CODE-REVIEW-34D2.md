@@ -1,6 +1,6 @@
 # CODE-REVIEW-34D2 — [Low] Inject the clock, share the RNG
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-34d2-clock-and-rng`
 **Run:** review/2026-12-27-review-fixes

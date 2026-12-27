@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using Enigma.Core.Asymmetric.PublicKey;
+using Enigma.Core.Internal;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Operators;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -26,8 +27,6 @@ namespace Enigma.Core.Certificates;
 /// </remarks>
 public sealed class X509CertificateService : IX509CertificateService
 {
-    private readonly SecureRandom _random = new();
-
     /// <inheritdoc />
     public string GenerateSelfSignedCertificate(string subjectDistinguishedName, RsaKey privateKey, DateTimeOffset notBefore, DateTimeOffset notAfter, RsaSignatureAlgorithm signatureAlgorithm = RsaSignatureAlgorithm.Sha256WithRsa, X509CertificateOptions? options = null)
     {
@@ -40,7 +39,7 @@ public sealed class X509CertificateService : IX509CertificateService
         var publicKey = privateKey.BcPublicKey;
 
         var generator = new X509V3CertificateGenerator();
-        generator.SetSerialNumber(X509CertUtils.GenerateSerialNumber(_random));
+        generator.SetSerialNumber(X509CertUtils.GenerateSerialNumber());
         generator.SetIssuerDN(subject);
         generator.SetSubjectDN(subject);
         generator.SetNotBefore(notBefore.UtcDateTime);
@@ -107,7 +106,7 @@ public sealed class X509CertificateService : IX509CertificateService
         var csrInfo = csr.GetCertificationRequestInfo();
 
         var generator = new X509V3CertificateGenerator();
-        generator.SetSerialNumber(X509CertUtils.GenerateSerialNumber(_random));
+        generator.SetSerialNumber(X509CertUtils.GenerateSerialNumber());
         generator.SetIssuerDN(issuerCertificate.SubjectDN);
         generator.SetSubjectDN(csrInfo.Subject);
         generator.SetNotBefore(notBefore.UtcDateTime);
@@ -216,7 +215,7 @@ public sealed class X509CertificateService : IX509CertificateService
             foreach (var chainPem in chainPems)
                 chain.Add(X509CertUtils.ReadCertificate(chainPem, nameof(chainPems)));
 
-        return X509CertUtils.ExportPkcs12(certificate, key, password, chain, _random);
+        return X509CertUtils.ExportPkcs12(certificate, key, password, chain);
     }
 
     /// <inheritdoc />
@@ -280,7 +279,7 @@ public sealed class X509CertificateService : IX509CertificateService
     {
         try
         {
-            var factory = new Asn1SignatureFactory(SignatureAlgorithms.ToJcaName(algorithm), signingKey, _random);
+            var factory = new Asn1SignatureFactory(SignatureAlgorithms.ToJcaName(algorithm), signingKey, SecureRandomProvider.Shared);
             return generator.Generate(factory);
         }
         catch (CryptoException ex)

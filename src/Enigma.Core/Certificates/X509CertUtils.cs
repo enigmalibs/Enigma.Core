@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
+using Enigma.Core.Internal;
 using Org.BouncyCastle.Asn1.Nist;
 using Org.BouncyCastle.Asn1.Pkcs;
 using Org.BouncyCastle.Asn1.X509;
@@ -41,8 +42,8 @@ internal static class X509CertUtils
     }
 
     /// <summary>Generates a random 128-bit non-negative certificate serial number.</summary>
-    internal static BcBigInteger GenerateSerialNumber(SecureRandom random)
-        => BigIntegers.CreateRandomBigInteger(128, random);
+    internal static BcBigInteger GenerateSerialNumber()
+        => BigIntegers.CreateRandomBigInteger(128, SecureRandomProvider.Shared);
 
     /// <summary>
     /// Adds the <c>BasicConstraints</c>, <c>KeyUsage</c> and <c>SubjectAlternativeName</c> extensions to a
@@ -148,7 +149,7 @@ internal static class X509CertUtils
     /// Bundles a certificate + private key (+ optional chain) into a password-protected PKCS#12 archive under a
     /// fixed alias. An empty <paramref name="password"/> is honoured (produces a MAC'd archive with an empty passphrase).
     /// </summary>
-    internal static byte[] ExportPkcs12(X509Certificate certificate, AsymmetricKeyParameter privateKey, char[] password, IReadOnlyList<X509Certificate> chain, SecureRandom random)
+    internal static byte[] ExportPkcs12(X509Certificate certificate, AsymmetricKeyParameter privateKey, char[] password, IReadOnlyList<X509Certificate> chain)
     {
         const string alias = "enigma";
 
@@ -166,7 +167,7 @@ internal static class X509CertUtils
         store.SetKeyEntry(alias, new AsymmetricKeyEntry(privateKey), entries);
 
         using var stream = new MemoryStream();
-        store.Save(stream, password, random);
+        store.Save(stream, password, SecureRandomProvider.Shared);
         return stream.ToArray();
     }
 

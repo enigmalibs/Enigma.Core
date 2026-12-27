@@ -1,5 +1,6 @@
 using System;
 using System.Security.Cryptography;
+using Enigma.Core.Internal;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Generators;
 using Org.BouncyCastle.Crypto.Kems;
@@ -33,7 +34,7 @@ public sealed class MLKemService : IMLKemService
     public (byte[] publicKey, byte[] privateKey) GenerateKeyPair()
     {
         var generator = new MLKemKeyPairGenerator();
-        generator.Init(new MLKemKeyGenerationParameters(new SecureRandom(), _parameters));
+        generator.Init(new MLKemKeyGenerationParameters(SecureRandomProvider.Shared, _parameters));
         var pair = generator.GenerateKeyPair();
 
         var publicKey = ((MLKemPublicKeyParameters)pair.Public).GetEncoded();

@@ -61,6 +61,14 @@ var provFactory = new OtpProvisioningServiceFactory(new EncodingServiceFactory()
 (digit count, period, hash algorithm) at creation; the secret and moving factor
 are supplied per call on the returned service.
 
+The TOTP members that take no timestamp read the system clock. To fix the time in your own
+tests, give the factory a clock:
+
+```csharp
+var now = DateTimeOffset.FromUnixTimeSeconds(1234567890);
+var testFactory = new TotpServiceFactory(hotpFactory, () => now);
+```
+
 ```csharp
 IHotpService CreateHotpService(int digits = 6, OtpHashAlgorithm hashAlgorithm = OtpHashAlgorithm.Sha1);
 ITotpService CreateTotpService(int digits = 6, int periodSeconds = 30, OtpHashAlgorithm hashAlgorithm = OtpHashAlgorithm.Sha1);

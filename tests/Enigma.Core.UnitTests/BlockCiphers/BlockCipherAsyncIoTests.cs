@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Enigma.Core.Padding;
 using Enigma.Core.Symmetric.BlockCiphers;
 using Enigma.Core.UnitTests.Infrastructure;
 using Xunit;
@@ -53,6 +54,30 @@ public class BlockCipherAsyncIoTests
         Assert.Equal(data, decrypted.ToArray());
         Assert.True(encrypted.EndsFlushed, "encryption must flush after writing the final block");
         Assert.True(decrypted.EndsFlushed, "decryption must flush after writing the final block");
+    }
+
+    // ISO 10126 padding draws random bytes at the very end, after the operation has moved between threads, and all
+    // operations share one random source.
+    [Fact]
+    public async Task ParallelOperations_WithRandomPaddingOnOtherThreads_RoundTrip()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var data = Enumerable.Range(0, BufferSize * 2 + 3).Select(i => (byte)i).ToArray();
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 200).Select(_ => Task.Run(async () =>
+        {
+            var encrypted = new AsyncOnlyStream();
+            await Service().EncryptAsync(new AsyncOnlyStream(data), encrypted, Key, Iv, BlockCipherMode.Cbc,
+                PaddingScheme.Iso10126, cancellationToken: token);
+            var decrypted = new AsyncOnlyStream();
+            await Service().DecryptAsync(new AsyncOnlyStream(encrypted.ToArray()), decrypted, Key, Iv, BlockCipherMode.Cbc,
+                PaddingScheme.Iso10126, cancellationToken: token);
+            return (Ciphertext: Convert.ToHexString(encrypted.ToArray()), Plaintext: decrypted.ToArray());
+        }, token)));
+
+        Assert.All(results, result => Assert.Equal(data, result.Plaintext));
+        // Same key, IV and data: only the random padding can make the ciphertexts differ.
+        Assert.Equal(results.Length, results.Select(result => result.Ciphertext).Distinct().Count());
     }
 
     // The final block makes a truncated ciphertext look complete, so a cancelled encryption must not write one.

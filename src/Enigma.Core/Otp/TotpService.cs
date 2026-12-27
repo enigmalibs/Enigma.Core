@@ -15,20 +15,24 @@ public sealed class TotpService : ITotpService
 {
     private readonly IHotpService _hotp;
     private readonly int _periodSeconds;
+    private readonly Func<DateTimeOffset> _clock;
 
     // Internal: only the factory constructs the service. The digit count and algorithm are validated by
     // the HOTP service created here; the secret stays a per-call argument.
     internal TotpService(
         IHotpServiceFactory hotpServiceFactory,
-        int digits = 6,
-        int periodSeconds = 30,
-        OtpHashAlgorithm algorithm = OtpHashAlgorithm.Sha1)
+        Func<DateTimeOffset> clock,
+        int digits,
+        int periodSeconds,
+        OtpHashAlgorithm algorithm)
     {
         if (hotpServiceFactory is null) throw new ArgumentNullException(nameof(hotpServiceFactory));
+        if (clock is null) throw new ArgumentNullException(nameof(clock));
         if (periodSeconds <= 0)
             throw new ArgumentOutOfRangeException(nameof(periodSeconds), periodSeconds,
                 "Period must be greater than zero.");
 
+        _clock = clock;
         _periodSeconds = periodSeconds;
         // The HOTP service validates the digit count and algorithm.
         _hotp = hotpServiceFactory.CreateHotpService(digits, algorithm);
@@ -40,7 +44,7 @@ public sealed class TotpService : ITotpService
 
     /// <inheritdoc />
     public string GenerateCode(byte[] secret)
-        => GenerateCode(secret, DateTimeOffset.UtcNow);
+        => GenerateCode(secret, _clock());
 
     /// <inheritdoc />
     public bool VerifyCode(byte[] secret, string code, DateTimeOffset timestamp, int window = 1)
@@ -48,7 +52,7 @@ public sealed class TotpService : ITotpService
 
     /// <inheritdoc />
     public bool VerifyCode(byte[] secret, string code, int window = 1)
-        => VerifyCode(secret, code, DateTimeOffset.UtcNow, window, out _);
+        => VerifyCode(secret, code, _clock(), window, out _);
 
     /// <inheritdoc />
     public bool VerifyCode(byte[] secret, string code, DateTimeOffset timestamp, int window, out long matchedStep)
@@ -74,7 +78,7 @@ public sealed class TotpService : ITotpService
 
     /// <inheritdoc />
     public int GetRemainingSeconds()
-        => GetRemainingSeconds(DateTimeOffset.UtcNow);
+        => GetRemainingSeconds(_clock());
 
     private long GetTimeStep(DateTimeOffset timestamp)
         => GetUnixSeconds(timestamp) / _periodSeconds;

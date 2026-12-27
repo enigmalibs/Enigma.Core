@@ -37,14 +37,47 @@ public class TotpTests
         Assert.Equal(expectedCode, service.GenerateCode(SeedFor(algo), DateTimeOffset.FromUnixTimeSeconds(time)));
     }
 
+    // A service whose clock the test moves: comparing with the system clock fails whenever a 30-second boundary falls
+    // between the two reads.
+    private static ITotpService CreateServiceAt(Func<DateTimeOffset> clock)
+        => new TotpServiceFactory(new HotpServiceFactory(new HmacServiceFactory()), clock).CreateTotpService();
+
     [Fact]
-    public void GenerateCode_DefaultTimestamp_UsesCurrentTime()
+    public void ConvenienceOverloads_ReadTheClockAtEachCall()
     {
-        var service = CreateService();
-        var now = DateTimeOffset.UtcNow;
-        // The parameterless overload must agree with an explicit "now" within the same time step.
-        Assert.Equal(service.GenerateCode(SeedFor(OtpHashAlgorithm.Sha1), now), service.GenerateCode(SeedFor(OtpHashAlgorithm.Sha1)));
+        var secret = SeedFor(OtpHashAlgorithm.Sha1);
+        var now = DateTimeOffset.FromUnixTimeSeconds(1234567890);
+        var service = CreateServiceAt(() => now);
+
+        var code = service.GenerateCode(secret);
+        Assert.Equal(service.GenerateCode(secret, now), code);
+        Assert.Equal(30, service.GetRemainingSeconds());
+
+        now = now.AddSeconds(29);
+        Assert.Equal(code, service.GenerateCode(secret));
+        Assert.Equal(1, service.GetRemainingSeconds());
+
+        now = now.AddSeconds(1);
+        Assert.NotEqual(code, service.GenerateCode(secret));
     }
+
+    [Fact]
+    public void Factory_WithoutAClock_ReadsTheSystemClock()
+    {
+        // Codes of the steps just before and after the call, so a boundary crossed in between cannot fail the test.
+        var service = CreateService();
+        var secret = SeedFor(OtpHashAlgorithm.Sha1);
+
+        var before = DateTimeOffset.UtcNow;
+        var code = service.GenerateCode(secret);
+        var after = DateTimeOffset.UtcNow;
+
+        Assert.Contains(code, new[] { service.GenerateCode(secret, before), service.GenerateCode(secret, after) });
+    }
+
+    [Fact]
+    public void Factory_NullClock_Throws()
+        => Assert.Equal("clock", Assert.Throws<ArgumentNullException>(() => CreateServiceAt(null!)).ParamName);
 
     [Fact]
     public void VerifyCode_ExactStep_ReturnsTrue()
@@ -113,11 +146,20 @@ public class TotpTests
     [Fact]
     public void VerifyCode_CurrentTimeConvenience_VerifiesGeneratedCode()
     {
-        var service = CreateService();
         var secret = SeedFor(OtpHashAlgorithm.Sha1);
-        // Restored convenience: generate + verify against DateTimeOffset.UtcNow (default window 1).
+        var now = DateTimeOffset.FromUnixTimeSeconds(1234567890);
+        var service = CreateServiceAt(() => now);
         var code = service.GenerateCode(secret);
+
+        Assert.True(service.VerifyCode(secret, code, window: 0));
+
+        // The default window accepts the previous step, and nothing older.
+        now = now.AddSeconds(30);
+        Assert.False(service.VerifyCode(secret, code, window: 0));
         Assert.True(service.VerifyCode(secret, code));
+
+        now = now.AddSeconds(30);
+        Assert.False(service.VerifyCode(secret, code));
     }
 
     [Fact]

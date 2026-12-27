@@ -1,4 +1,5 @@
 using System;
+using Enigma.Core.Internal;
 using Org.BouncyCastle.Crypto.Paddings;
 using Org.BouncyCastle.Security;
 
@@ -27,7 +28,7 @@ internal static class PaddingMapper
             case PaddingScheme.Iso10126:
                 // Its filler bytes are random: AddPadding dereferences the source given here.
                 var iso10126 = new ISO10126d2Padding();
-                iso10126.Init(new SecureRandom());
+                iso10126.Init(SecureRandomProvider.Shared);
                 return iso10126;
 
             case PaddingScheme.X923:

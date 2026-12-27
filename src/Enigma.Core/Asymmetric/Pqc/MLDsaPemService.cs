@@ -1,4 +1,5 @@
 using System;
+using Enigma.Core.Internal;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Generators;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -60,7 +61,7 @@ public sealed class MLDsaPemService : IMLDsaPemService
         protected override AsymmetricCipherKeyPair GenerateKeyPair(MLDsaParameters parameters)
         {
             var generator = new MLDsaKeyPairGenerator();
-            generator.Init(new MLDsaKeyGenerationParameters(new SecureRandom(), parameters));
+            generator.Init(new MLDsaKeyGenerationParameters(SecureRandomProvider.Shared, parameters));
             return generator.GenerateKeyPair();
         }
 

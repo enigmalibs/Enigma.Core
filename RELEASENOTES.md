@@ -7,6 +7,8 @@ Changes since 2.0.0, collected here for the next release's notes.
 - `IX509CertificateService` is now the combination of four smaller interfaces: `IX509CertificateIssuer`,
   `IX509CertificateValidator`, `IX509CertificateInspector` and `IX509CertificateConverter`. Depend on the one
   you need. Code that calls the service compiles unchanged, but must be recompiled.
+- `TotpServiceFactory` has a second constructor that takes the clock as a `Func<DateTimeOffset>`, so tests can
+  fix the time.
 
 ## Breaking changes
 

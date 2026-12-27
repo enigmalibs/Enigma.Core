@@ -101,7 +101,7 @@ internal static class PemEnvelope
         if (password is null)
             return WritePem(PrivateKeyLabel, keyInfo.GetDerEncoded());
 
-        var random = new SecureRandom();
+        var random = SecureRandomProvider.Shared;
         var salt = new byte[SaltSizeBytes];
         random.NextBytes(salt);
 

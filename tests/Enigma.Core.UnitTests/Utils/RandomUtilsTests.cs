@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Threading.Tasks;
 using Enigma.Core.Utils;
 using Xunit;
 
@@ -21,4 +23,16 @@ public class RandomUtilsTests
     [InlineData(1024)]
     public void GenerateRandomBytes_PositiveSize_ReturnsExactLength(int size)
         => Assert.Equal(size, RandomUtils.GenerateRandomBytes(size).Length);
+
+    // All threads draw from one source. An unsynchronized one hands out the same bytes twice, or none.
+    [Fact]
+    public void GenerateRandomBytes_InParallel_NeverRepeats()
+    {
+        const int count = 20_000;
+        var values = new string[count];
+
+        Parallel.For(0, count, i => values[i] = Convert.ToHexString(RandomUtils.GenerateRandomBytes(16)));
+
+        Assert.Equal(count, values.Distinct().Count());
+    }
 }
