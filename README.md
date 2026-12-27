@@ -51,7 +51,7 @@ cancellation, so large-payload work stays responsive.
 dotnet add package Enigma.Core
 ```
 
-Targets **.NET Standard 2.0**, **.NET 8.0**, and **.NET 10.0**; built on BouncyCastle 2.7.0.
+Targets **.NET Standard 2.0** and **.NET 10.0**; built on BouncyCastle 2.7.0.
 
 ## Quick start
 

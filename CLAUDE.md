@@ -66,11 +66,12 @@ docs/                                Guides, samples, and the dev-workflow track
 
 ## Target frameworks & dependencies
 
-- Multi-targets **`netstandard2.0;net8.0;net10.0`**.
+- Multi-targets **`netstandard2.0;net10.0`** — .NET Standard 2.0 for reach, plus every .NET LTS still in
+  support. Tests run on `net10.0`.
 - Runtime dependency: **BouncyCastle.Cryptography 2.7.0** (all TFMs).
 - `System.Buffers` (Span/Memory support) and **PolySharp** (compile-only C# polyfills,
   `PrivateAssets=all`) are referenced on **netstandard2.0 only**; both are framework-provided or
-  unnecessary on net8.0+.
+  unnecessary on net10.0.
 - All versions are managed centrally in `Directory.Packages.props` (do not put `Version=` on
   `<PackageReference>` items).
 

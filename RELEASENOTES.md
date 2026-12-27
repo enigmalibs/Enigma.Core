@@ -4,6 +4,9 @@ Changes since 2.0.0, collected here for the next release's notes.
 
 ## Breaking changes
 
+- The `net8.0` asset is gone: .NET 8 left support on 2026-11-10. The package targets .NET Standard 2.0
+  and .NET 10.0. A .NET 8 application still installs it and gets the .NET Standard 2.0 build, which has
+  the same public surface.
 - `IX509CertificateService.IsRevoked` now throws `CryptographicException` for a CRL that is expired, not
   yet valid, or has no `nextUpdate`, and for a certificate issued by another authority than the CRL.
   These used to return `false`. A new overload takes the time at which the CRL must be current; it is a

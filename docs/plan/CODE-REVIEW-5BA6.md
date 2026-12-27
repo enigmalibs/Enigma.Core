@@ -1,6 +1,6 @@
 # CODE-REVIEW-5BA6 — [Medium] Drop the end-of-life net8.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-5ba6-drop-net80`
 **Run:** review/2026-12-27-review-fixes
