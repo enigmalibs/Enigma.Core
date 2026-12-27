@@ -39,6 +39,8 @@ Changes since 2.0.0, collected here for the next release's notes.
   BouncyCastle exception type, and now also rejects a padding length larger than one block.
 - Importing a malformed public-key PEM throws an `ArgumentException` that names `pem` and speaks of the public
   key, and a key of an unknown algorithm no longer leaks a BouncyCastle exception type.
+- The no-padding service returns a copy, as `IPaddingService` promises. It used to return the caller's own
+  array, so clearing the result also cleared the input.
 - An undefined `PaddingScheme` throws `ArgumentOutOfRangeException` for `padding` in ECB and CBC mode.
 - Decoding invalid hexadecimal text throws `FormatException`, like Base64 and Base32, instead of
   `IOException` or `IndexOutOfRangeException`.

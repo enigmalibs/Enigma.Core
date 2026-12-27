@@ -16,10 +16,23 @@ public class PaddingServiceFactoryTests
 
         Assert.IsType<NoPaddingService>(service);
 
-        // No-padding leaves the data untouched on both Pad and Unpad, regardless of block size.
+        // No-padding leaves the content untouched on both Pad and Unpad, regardless of block size.
         var data = new byte[] { 1, 2, 3, 4, 5 };
-        Assert.Same(data, service.Pad(data, 16));
-        Assert.Same(data, service.Unpad(data, 16));
+        Assert.Equal(data, service.Pad(data, 16));
+        Assert.Equal(data, service.Unpad(data, 16));
+    }
+
+    // Callers clear buffers that held plaintext. The result must be theirs alone, whatever the scheme.
+    [Fact]
+    public void NoPaddingService_ClearingTheResult_LeavesTheInputUntouched()
+    {
+        var service = _factory.CreateNoPaddingService();
+        var data = new byte[] { 1, 2, 3, 4, 5 };
+
+        System.Array.Clear(service.Pad(data, 16));
+        System.Array.Clear(service.Unpad(data, 16));
+
+        Assert.Equal([1, 2, 3, 4, 5], data);
     }
 
     [Theory]

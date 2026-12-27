@@ -64,7 +64,7 @@ records in `docs/done/<ID>.md`. Row order is the work order (append new items la
 | CODE-REVIEW-6CC4 | [Medium] Split the certificate interface                                      | DONE   | docs/plan/CODE-REVIEW-6CC4.md |
 | CODE-REVIEW-4F88 | [Medium] Test the untested failure modes                                      | DONE   | docs/plan/CODE-REVIEW-4F88.md |
 | CODE-REVIEW-800E | [Low] Fix argument exception details                                          | DONE   | docs/plan/CODE-REVIEW-800E.md |
-| CODE-REVIEW-9A0A | [Low] Copy data in NoPaddingService                                           | TODO   | docs/plan/CODE-REVIEW-9A0A.md |
+| CODE-REVIEW-9A0A | [Low] Copy data in NoPaddingService                                           | DONE   | docs/plan/CODE-REVIEW-9A0A.md |
 | CODE-REVIEW-9D04 | [Low] Drop unused internal interfaces                                         | TODO   | docs/plan/CODE-REVIEW-9D04.md |
 | CODE-REVIEW-34D2 | [Low] Inject the clock, share the RNG                                         | TODO   | docs/plan/CODE-REVIEW-34D2.md |
 | CODE-REVIEW-0687 | [Low] Cut stream helper allocations                                           | TODO   | docs/plan/CODE-REVIEW-0687.md |

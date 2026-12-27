@@ -1,6 +1,6 @@
 # CODE-REVIEW-9A0A — [Low] Copy data in NoPaddingService
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-9a0a-nopadding-copy`
 **Run:** review/2026-12-27-review-fixes
