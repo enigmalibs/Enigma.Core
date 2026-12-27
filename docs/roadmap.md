@@ -57,7 +57,7 @@ records in `docs/done/<ID>.md`. Row order is the work order (append new items la
 | CODE-REVIEW-3701 | [Medium] Validate otpauth URIs on parse                                       | DONE   | docs/plan/CODE-REVIEW-3701.md |
 | CODE-REVIEW-549A | [Medium] Check issuance inputs agree                                          | DONE   | docs/plan/CODE-REVIEW-549A.md |
 | CODE-REVIEW-D302 | [Medium] Make cipher I/O truly async                                          | DONE   | docs/plan/CODE-REVIEW-D302.md |
-| CODE-REVIEW-BE02 | [Medium] Warn on unverified GCM output                                        | TODO   | docs/plan/CODE-REVIEW-BE02.md |
+| CODE-REVIEW-BE02 | [Medium] Warn on unverified GCM output                                        | DONE   | docs/plan/CODE-REVIEW-BE02.md |
 | CODE-REVIEW-D5A5 | [Medium] Pin the PKCS#12 protection                                           | TODO   | docs/plan/CODE-REVIEW-D5A5.md |
 | CODE-REVIEW-5564 | [Medium] Floor RSA size, flag weak algos                                      | TODO   | docs/plan/CODE-REVIEW-5564.md |
 | CODE-REVIEW-C16C | [Medium] Merge copy-pasted variants                                           | TODO   | docs/plan/CODE-REVIEW-C16C.md |

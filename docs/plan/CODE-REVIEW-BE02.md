@@ -1,6 +1,6 @@
 # CODE-REVIEW-BE02 — [Medium] Warn on unverified GCM output
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-be02-gcm-unverified-output`
 **Run:** review/2026-12-27-review-fixes

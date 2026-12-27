@@ -189,4 +189,26 @@ Use the same `key`, `iv`, `mode` and `padding` for decryption as were used for e
 - `gcmMacSizeBits` sets the authentication tag size in bits; it defaults to `GcmMacSize.MaxBits` (128). A valid value is a multiple of 8 in the inclusive range [`GcmMacSize.MinBits`, `GcmMacSize.MaxBits`] = [32, 128] — check a candidate with `GcmMacSize.IsValid(int bits)`, and see `GcmMacSize.RangeDescription` for a ready-made error message. The same tag size must be used on decryption.
 - `associatedData` (AAD) is authenticated but not encrypted. Supply the identical value on encryption and decryption; a mismatch (or tampering with the ciphertext or tag) fails authentication and surfaces as a `System.Security.Cryptography.CryptographicException`.
 
+> **Discard the output when `DecryptAsync` throws.** Decryption writes as it goes, but a GCM tag can only be checked at the end of the input. If the data was tampered with, most of the plaintext is already in the output stream, unauthenticated, when the exception arrives. Use nothing from the output until the call has completed.
+
+When decrypting to a file, write to a temporary one and move it into place only after success:
+
+```csharp
+string temporaryPath = destinationPath + ".tmp";
+try
+{
+    await using (var encrypted = File.OpenRead(sourcePath))
+    await using (var decrypted = File.Create(temporaryPath))
+        await aes.DecryptAsync(encrypted, decrypted, key, nonce, BlockCipherMode.Gcm, associatedData: aad);
+
+    File.Move(temporaryPath, destinationPath); // reached only when the tag was valid
+}
+finally
+{
+    File.Delete(temporaryPath); // does nothing once the file has been moved
+}
+```
+
+When decrypting to memory, read the `MemoryStream` only after the `await` has returned.
+
 For the non-authenticated modes (`Ecb`, `Cbc`, `Ctr`), leave `associatedData` as `null` (or empty) and leave `gcmMacSizeBits` at its default — both are ignored.
