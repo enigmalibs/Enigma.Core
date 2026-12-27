@@ -1,6 +1,6 @@
 # CODE-REVIEW-9D04 — [Low] Drop unused internal interfaces
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-9d04-drop-internal-interfaces`
 **Run:** review/2026-12-27-review-fixes

@@ -7,53 +7,51 @@ namespace Enigma.Core.Symmetric.BlockCiphers;
 /// </summary>
 public sealed class BlockCipherServiceFactory : IBlockCipherServiceFactory
 {
-    private readonly IBlockCipherEngineFactory _engineFactory = new BlockCipherEngineFactory();
-
     /// <inheritdoc />
     public IBlockCipherService CreateAesService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateAesEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateAesEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateDesService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateDesEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateDesEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateTripleDesService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateTripleDesEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateTripleDesEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateBlowfishService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateBlowfishEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateBlowfishEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateTwofishService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateTwofishEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateTwofishEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateSerpentService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateSerpentEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateSerpentEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateCamelliaService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateCamelliaEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateCamelliaEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateCast128Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateCast128Engine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateCast128Engine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateIdeaService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateIdeaEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateIdeaEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateSeedService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateSeedEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateSeedEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateAriaService(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateAriaEngine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateAriaEngine, bufferSize);
 
     /// <inheritdoc />
     public IBlockCipherService CreateSm4Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new BlockCipherService(_engineFactory.CreateSm4Engine, bufferSize);
+        => new BlockCipherService(BlockCipherEngineFactory.CreateSm4Engine, bufferSize);
 }

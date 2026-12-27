@@ -4,45 +4,22 @@ using Org.BouncyCastle.Crypto.Engines;
 namespace Enigma.Core.Symmetric.BlockCiphers;
 
 /// <summary>
-/// Default <see cref="IBlockCipherEngineFactory"/> implementation. Each method returns a fresh
-/// BouncyCastle engine instance; CAST-128 maps to BouncyCastle's <see cref="Cast5Engine"/> and
-/// Triple DES to <see cref="DesEdeEngine"/>.
+/// Creates the raw engine behind each supported algorithm. Internal, so that BouncyCastle's
+/// <see cref="IBlockCipher"/> never reaches the public surface; <see cref="BlockCipherServiceFactory"/> binds one of
+/// these methods into each service.
 /// </summary>
-internal sealed class BlockCipherEngineFactory : IBlockCipherEngineFactory
+internal static class BlockCipherEngineFactory
 {
-    /// <inheritdoc />
-    public IBlockCipher CreateAesEngine() => new AesEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateDesEngine() => new DesEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateTripleDesEngine() => new DesEdeEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateBlowfishEngine() => new BlowfishEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateTwofishEngine() => new TwofishEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateSerpentEngine() => new SerpentEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateCamelliaEngine() => new CamelliaEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateCast128Engine() => new Cast5Engine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateIdeaEngine() => new IdeaEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateSeedEngine() => new SeedEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateAriaEngine() => new AriaEngine();
-
-    /// <inheritdoc />
-    public IBlockCipher CreateSm4Engine() => new SM4Engine();
+    internal static IBlockCipher CreateAesEngine() => new AesEngine();
+    internal static IBlockCipher CreateDesEngine() => new DesEngine();
+    internal static IBlockCipher CreateTripleDesEngine() => new DesEdeEngine(); // DESede is Triple DES
+    internal static IBlockCipher CreateBlowfishEngine() => new BlowfishEngine();
+    internal static IBlockCipher CreateTwofishEngine() => new TwofishEngine();
+    internal static IBlockCipher CreateSerpentEngine() => new SerpentEngine();
+    internal static IBlockCipher CreateCamelliaEngine() => new CamelliaEngine();
+    internal static IBlockCipher CreateCast128Engine() => new Cast5Engine();    // CAST5 is CAST-128
+    internal static IBlockCipher CreateIdeaEngine() => new IdeaEngine();
+    internal static IBlockCipher CreateSeedEngine() => new SeedEngine();
+    internal static IBlockCipher CreateAriaEngine() => new AriaEngine();
+    internal static IBlockCipher CreateSm4Engine() => new SM4Engine();
 }

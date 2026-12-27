@@ -22,8 +22,6 @@ namespace Enigma.Core.Symmetric.BlockCiphers;
 /// </remarks>
 public sealed class BlockCipherService : IBlockCipherService
 {
-    private static readonly IBlockCipherParametersFactory ParametersFactory = new BlockCipherParametersFactory();
-
     private readonly Func<IBlockCipher> _engineFactory;
     private readonly int _bufferSize;
 
@@ -125,7 +123,7 @@ public sealed class BlockCipherService : IBlockCipherService
 
         ValidateArguments(engine, blockSize, iv, mode, gcmMacSizeBits, associatedData);
 
-        var parameters = ParametersFactory.Create(mode, key, iv, gcmMacSizeBits, associatedData);
+        var parameters = BlockCipherParametersFactory.Create(mode, key, iv, gcmMacSizeBits, associatedData);
         var cipher = BuildCipher(mode, padding, engine);
         cipher.Init(forEncryption, parameters);
         return cipher;
