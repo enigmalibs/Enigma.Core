@@ -1,18 +1,18 @@
 # Enigma.Core
 
 [![NuGet](https://img.shields.io/nuget/v/Enigma.Core.svg)](https://www.nuget.org/packages/Enigma.Core)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://licenses.nuget.org/MIT)
 
 A modern, service- and factory-oriented .NET cryptography library built on BouncyCastle. Every
 algorithm is exposed through the same small pattern — create a factory, ask it for the service you
 need, call the operation — and the factory interfaces register cleanly in any dependency-injection
 container. BouncyCastle powers the implementations but never leaks onto the public surface.
 
-> **What's new in 2.0** — breaking: RSA key material now crosses the API as a reusable `RsaKey`
-> handle instead of PEM text, in both the public-key and certificate modules, with the passphrase
-> supplied once at import; new are ML-DSA/ML-KEM key PEM support and a CRC checksum module. Existing
-> key files still load — only the API changed. See [RELEASENOTES.md](RELEASENOTES.md) for the full
-> details.
+> **What's new in 3.0** — breaking: recompile when you upgrade. The algorithm factories have one
+> `Create` method that takes an enum, and the named methods such as `CreateAesService` are extension
+> methods over it, so most calls compile unchanged. Revocation, certificate issuance and RSA key
+> generation now refuse unsafe input, PKCS#12 archives use AES-256, and the .NET 8.0 target is gone.
+> Data written by 2.0 still loads. See `RELEASENOTES.md` in the repository.
 
 ## Features
 
@@ -77,9 +77,9 @@ string hex = BitConverter.ToString(digest).Replace("-", "").ToLowerInvariant();
 Per-category guides — each with the supported algorithms, the key services and factories, and
 copy-pasteable C# samples verified against the public API — live under `docs/guides/` in the
 repository, indexed by `docs/guides/README.md`. They cover block ciphers, stream ciphers, padding,
-hashing, HMAC, key derivation, encoding, OTP, public-key (RSA), post-quantum cryptography, X.509
-certificates, the extension methods, and the utility helpers.
+hashing, HMAC, key derivation, encoding, checksums, OTP, public-key (RSA), post-quantum
+cryptography, X.509 certificates, the extension methods, and the utility helpers.
 
 ## License
 
-Enigma.Core is released under the [MIT License](LICENSE.md).
+Enigma.Core is released under the [MIT License](https://licenses.nuget.org/MIT); see `LICENSE.md`.
