@@ -1,20 +1,21 @@
 # Extensions
 
-The `Enigma.Core.Extensions` namespace ships two sets of C# extension methods.
-Add a single `using Enigma.Core.Extensions;` and they light up as instance
-methods on the types they extend — no factory, no service to construct.
+The `Enigma.Core.Extensions` namespace ships C# extension methods, in one class
+per extended type. Add a single `using Enigma.Core.Extensions;` and they light up
+as instance methods on the types they extend — no factory, no service to
+construct.
 
-- `EncodingExtensions` — convenience wrappers over the Base64, Hex and Base32
-  encoders plus UTF-8/ASCII text conversion, on `byte[]` and `string`.
+- `ByteArrayExtensions` and `StringExtensions` — convenience wrappers over the
+  Base64, Hex and Base32 encoders plus UTF-8/ASCII text conversion.
 - `StreamExtensions` — typed binary read/write helpers on `System.IO.Stream`,
   each available in a synchronous and an asynchronous form.
 
-## EncodingExtensions
+## ByteArrayExtensions and StringExtensions
 
 These methods let you go straight from a `byte[]` to encoded text (and back)
 without touching the encoding factory.
 
-On `byte[]`:
+On `byte[]` (`ByteArrayExtensions`):
 
 | Method | Returns | Notes |
 |--------|---------|-------|
@@ -25,7 +26,7 @@ On `byte[]`:
 | `GetUtf8String()` | `string` | Decode bytes as UTF-8. |
 | `GetAsciiString()` | `string` | Decode bytes as ASCII. |
 
-On `string`:
+On `string` (`StringExtensions`):
 
 | Method | Returns | Notes |
 |--------|---------|-------|

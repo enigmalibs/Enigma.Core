@@ -37,6 +37,24 @@ public class StreamCipherStreamLifetimeAndSizeTests
         output.Dispose();
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(LargeSize)]
+    public async Task AsyncOnlyStreams_RoundTripAndEndFlushed(int length)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var data = Enumerable.Range(0, length).Select(i => (byte)i).ToArray();
+
+        var encrypted = new AsyncOnlyStream();
+        await Service().EncryptAsync(new AsyncOnlyStream(data), encrypted, Key, Nonce, cancellationToken: token);
+        var decrypted = new AsyncOnlyStream();
+        await Service().DecryptAsync(new AsyncOnlyStream(encrypted.ToArray()), decrypted, Key, Nonce, cancellationToken: token);
+
+        Assert.Equal(data, decrypted.ToArray());
+        Assert.True(encrypted.EndsFlushed, "encryption must flush after its last write");
+        Assert.True(decrypted.EndsFlushed, "decryption must flush after its last write");
+    }
+
     [Fact]
     public async Task Decrypt_LeavesInputStreamOpen()
     {

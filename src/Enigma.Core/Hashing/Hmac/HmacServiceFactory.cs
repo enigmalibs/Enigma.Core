@@ -1,3 +1,5 @@
+using System;
+using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Digests;
 
 namespace Enigma.Core.Hashing.Hmac;
@@ -10,14 +12,15 @@ namespace Enigma.Core.Hashing.Hmac;
 public sealed class HmacServiceFactory : IHmacServiceFactory
 {
     /// <inheritdoc />
-    public IHmacService CreateHmacSha1Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new HmacService(() => new Sha1Digest(), bufferSize);
+    public IHmacService Create(HmacAlgorithm algorithm, int bufferSize = CryptoDefaults.StreamBufferSize)
+        => new HmacService(DigestFor(algorithm), bufferSize);
 
-    /// <inheritdoc />
-    public IHmacService CreateHmacSha256Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new HmacService(() => new Sha256Digest(), bufferSize);
-
-    /// <inheritdoc />
-    public IHmacService CreateHmacSha512Service(int bufferSize = CryptoDefaults.StreamBufferSize)
-        => new HmacService(() => new Sha512Digest(), bufferSize);
+    // Chosen here rather than when the service first runs, so that an undefined value fails at creation.
+    private static Func<IDigest> DigestFor(HmacAlgorithm algorithm) => algorithm switch
+    {
+        HmacAlgorithm.Sha256 => static () => new Sha256Digest(),
+        HmacAlgorithm.Sha512 => static () => new Sha512Digest(),
+        HmacAlgorithm.Sha1 => static () => new Sha1Digest(),
+        _ => throw new ArgumentOutOfRangeException(nameof(algorithm), algorithm, "Unsupported HMAC algorithm."),
+    };
 }

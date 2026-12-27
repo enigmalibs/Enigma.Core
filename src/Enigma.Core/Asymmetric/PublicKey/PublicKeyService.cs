@@ -1,5 +1,6 @@
 using System;
 using System.Security.Cryptography;
+using Enigma.Core.Internal;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Digests;
 using Org.BouncyCastle.Crypto.Encodings;
@@ -22,14 +23,18 @@ namespace Enigma.Core.Asymmetric.PublicKey;
 /// </remarks>
 public sealed class PublicKeyService : IPublicKeyService
 {
+    // Applies to new keys only: importing and using a smaller one stays possible, so that old material can be read.
+    private const int MinimumKeySizeBits = 2048;
+
     /// <inheritdoc />
     public RsaKey GenerateRsaKey(int keySizeBits = 2048)
     {
-        if (keySizeBits <= 0)
-            throw new ArgumentException("Key size must be greater than zero.", nameof(keySizeBits));
+        if (keySizeBits < MinimumKeySizeBits)
+            throw new ArgumentOutOfRangeException(nameof(keySizeBits), keySizeBits,
+                $"An RSA key must have at least {MinimumKeySizeBits} bits.");
 
         var generator = new RsaKeyPairGenerator();
-        generator.Init(new KeyGenerationParameters(new SecureRandom(), keySizeBits));
+        generator.Init(new KeyGenerationParameters(SecureRandomProvider.Shared, keySizeBits));
         var pair = generator.GenerateKeyPair();
 
         // The private half alone is handed over: it is a CRT key, so the public half stays derivable from it and

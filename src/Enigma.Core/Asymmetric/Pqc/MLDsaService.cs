@@ -1,5 +1,6 @@
 using System;
 using System.Security.Cryptography;
+using Enigma.Core.Internal;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Generators;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -36,7 +37,7 @@ public sealed class MLDsaService : IMLDsaService
     public (byte[] publicKey, byte[] privateKey) GenerateKeyPair()
     {
         var generator = new MLDsaKeyPairGenerator();
-        generator.Init(new MLDsaKeyGenerationParameters(new SecureRandom(), _parameters));
+        generator.Init(new MLDsaKeyGenerationParameters(SecureRandomProvider.Shared, _parameters));
         var pair = generator.GenerateKeyPair();
 
         var publicKey = ((MLDsaPublicKeyParameters)pair.Public).GetEncoded();

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Enigma.Core.Padding;
@@ -56,6 +57,31 @@ public class AesGcmTests
         using var output = new MemoryStream();
         await Assert.ThrowsAsync<CryptographicException>(() =>
             service.DecryptAsync(input, output, key, iv, BlockCipherMode.Gcm, cancellationToken: ct));
+    }
+
+    // Pins the documented hazard of streaming GCM: the tag comes last, so the plaintext is already out by the time
+    // the forgery is detected. If this ever changes, the remarks on DecryptAsync and the guide must change with it.
+    [Fact]
+    public async Task Decrypt_TamperedTag_HasAlreadyWrittenUnauthenticatedPlaintext()
+    {
+        const int bufferSize = 64;
+        var service = new BlockCipherServiceFactory().CreateAesService(bufferSize);
+        var key = new byte[16];
+        var iv = new byte[12];
+        var plaintext = Enumerable.Range(0, bufferSize * 4).Select(i => (byte)i).ToArray();
+        var ct = TestContext.Current.CancellationToken;
+
+        var encrypted = await Encrypt(service, key, iv, plaintext, associatedData: null, ct);
+        encrypted[^1] ^= 0xFF; // the last byte of the tag
+
+        using var input = new MemoryStream(encrypted);
+        using var output = new MemoryStream();
+        await Assert.ThrowsAsync<CryptographicException>(() =>
+            service.DecryptAsync(input, output, key, iv, BlockCipherMode.Gcm, cancellationToken: ct));
+
+        var written = output.ToArray();
+        Assert.InRange(written.Length, plaintext.Length - bufferSize, plaintext.Length);
+        Assert.Equal(plaintext.Take(written.Length), written);
     }
 
     [Fact]

@@ -99,7 +99,9 @@ public key.
 ### Generate a key
 
 `GenerateRsaKey` returns one handle, ready to use — nothing needs to be
-serialized first.
+serialized first. The minimum size is 2048 bits: anything smaller throws
+`ArgumentOutOfRangeException`. Existing smaller keys still import and work, so
+old data stays readable.
 
 ```csharp
 using System;
@@ -143,6 +145,8 @@ RsaKey publicOnly = RsaKey.ImportPublicKeyPem(File.ReadAllText("key.pub.pem"));
 
 OAEP is the recommended padding for new work. Encrypt with the public key,
 decrypt with the private key, and use the same `RsaOaepHash` on both sides.
+`RsaOaepHash.Sha1` is there for systems that offer nothing else; prefer the
+default, `Sha256`.
 
 ```csharp
 using System;

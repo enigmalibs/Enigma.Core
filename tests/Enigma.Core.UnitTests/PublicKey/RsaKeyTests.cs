@@ -229,6 +229,29 @@ public class RsaKeyTests(RsaKeyFixture keys)
         => Assert.Throws<CryptographicException>(() => RsaKey.ImportPrivateKeyPem(Pbes2FixturePem()));
 
     [Fact]
+    public void ImportPrivateKeyPem_Pbes2_EveryWrongPassword_ThrowsCryptographicException()
+    {
+        // About one wrong passphrase in 256 decrypts to bytes whose last block happens to be valid PKCS#7 padding,
+        // so the failure comes from parsing garbage rather than from the padding check. A single wrong passphrase
+        // almost never gets there; 2 000 of them against a fixed ciphertext reliably do, and always the same ones.
+        // The fixture uses a single PBKDF2 iteration only to keep that loop fast.
+        var pem = File.ReadAllText(Path.Combine("PublicKey", "pk_key_one_iteration.pem"));
+        Assert.True(RsaKey.ImportPrivateKeyPem(pem, "test1234".ToCharArray()).HasPrivateKey);
+
+        var parsedAsGarbage = 0;
+        for (var i = 0; i < 2000; i++)
+        {
+            var exception = Assert.Throws<CryptographicException>(
+                () => RsaKey.ImportPrivateKeyPem(pem, $"wrong-{i}".ToCharArray()));
+
+            if (exception.InnerException is ArgumentException)
+                parsedAsGarbage++;
+        }
+
+        Assert.True(parsedAsGarbage > 0, "no wrong passphrase passed the padding check: the case is not covered");
+    }
+
+    [Fact]
     public void ImportPrivateKeyPem_Legacy_WrongPassword_ThrowsCryptographicException()
         => Assert.Throws<CryptographicException>(
             () => RsaKey.ImportPrivateKeyPem(LegacyEncryptedPem(), "wrong-password".ToCharArray()));
@@ -286,6 +309,16 @@ public class RsaKeyTests(RsaKeyFixture keys)
         Assert.Equal(keys.PublicKeyPem, derivedPublicPem);
     }
 
+    // Turns the rsaEncryption OID (1.2.840.113549.1.1.1) into one that nothing defines.
+    private static string WithUnknownAlgorithm(string pem)
+    {
+        var fields = System.Security.Cryptography.PemEncoding.Find(pem);
+        var der = Convert.FromBase64String(pem[fields.Base64Data]);
+        byte[] rsaEncryption = [0x06, 0x09, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01];
+        der[der.AsSpan().IndexOf(rsaEncryption) + rsaEncryption.Length - 1] = 0x7F;
+        return System.Security.Cryptography.PemEncoding.WriteString(pem[fields.Label], der);
+    }
+
     // ---- argument guards ----
 
     [Fact]
@@ -304,6 +337,33 @@ public class RsaKeyTests(RsaKeyFixture keys)
     [InlineData("-----BEGIN PUBLIC KEY-----\nnot base64!!\n-----END PUBLIC KEY-----")]
     public void ImportPublicKeyPem_EmptyOrMalformedPem_ThrowsArgumentExceptionNamingThePem(string pem)
         => Assert.Equal("pem", Assert.Throws<ArgumentException>(() => RsaKey.ImportPublicKeyPem(pem)).ParamName);
+
+    // The envelope is fine but its content is not a public key. BouncyCastle's own exceptions name its internal
+    // parameters ("obj", "seq") or are of a type of its own.
+    [Theory]
+    [InlineData("AQID")]       // not DER
+    [InlineData("MAMCAQU=")]   // a SEQUENCE holding one INTEGER
+    [InlineData("MIIB")]       // DER cut off after its header
+    public void ImportPublicKeyPem_MalformedContent_ThrowsArgumentExceptionAboutThePublicKey(string base64)
+    {
+        var exception = Assert.Throws<ArgumentException>(
+            () => RsaKey.ImportPublicKeyPem($"-----BEGIN PUBLIC KEY-----\n{base64}\n-----END PUBLIC KEY-----"));
+
+        Assert.Equal("pem", exception.ParamName);
+        Assert.Contains("public-key", exception.Message);
+        Assert.DoesNotContain("private", exception.Message);
+    }
+
+    [Fact]
+    public void ImportKeyPem_UnknownKeyAlgorithm_ThrowsArgumentExceptionNamingThePem()
+    {
+        var publicPem = WithUnknownAlgorithm(RsaKey.ImportPublicKeyPem(keys.PublicKeyPem).ExportPublicKeyPem());
+
+        var exception = Assert.Throws<ArgumentException>(() => RsaKey.ImportPublicKeyPem(publicPem));
+
+        Assert.Equal("pem", exception.ParamName);
+        Assert.Contains("not supported", exception.Message);
+    }
 
     [Theory]
     [InlineData("")]

@@ -104,7 +104,7 @@ public class RsaKeyGenerationTests
     public void ExportPrivateKeyPem_DoesNotClearCallerPassword()
     {
         var password = "keep-me".ToCharArray();
-        Service().GenerateRsaKey(1024).ExportPrivateKeyPem(password);
+        Service().GenerateRsaKey(2048).ExportPrivateKeyPem(password);
 
         // The caller owns the passphrase array; writing the PEM must not blank it. (Generation itself no longer
         // takes a password at all — the passphrase belongs to the export and to the matching import.)
@@ -112,9 +112,32 @@ public class RsaKeyGenerationTests
     }
 
     [Theory]
+    [InlineData(2047)]
+    [InlineData(1024)]
+    [InlineData(512)]
     [InlineData(0)]
     [InlineData(-1)]
     [InlineData(-2048)]
-    public void GenerateRsaKey_NonPositiveKeySize_ThrowsArgumentException(int keySizeBits)
-        => Assert.Throws<ArgumentException>(() => Service().GenerateRsaKey(keySizeBits));
+    public void GenerateRsaKey_BelowTheMinimum_ThrowsArgumentOutOfRangeException(int keySizeBits)
+        => Assert.Throws<ArgumentOutOfRangeException>(() => Service().GenerateRsaKey(keySizeBits));
+
+    [Fact]
+    public void GenerateRsaKey_AtTheMinimum_Succeeds()
+        => Assert.Equal(2048, Service().GenerateRsaKey(2048).KeySizeBits);
+
+    // The minimum is for new keys. Data protected with an older, smaller key must stay readable.
+    [Fact]
+    public void SmallerExistingKey_StillImportsAndWorks()
+    {
+        using var existing = System.Security.Cryptography.RSA.Create(1024);
+        var service = Service();
+        var data = "old data"u8.ToArray();
+
+        var key = RsaKey.ImportPrivateKeyPem(existing.ExportPkcs8PrivateKeyPem());
+
+        Assert.Equal(1024, key.KeySizeBits);
+        Assert.Equal(data, service.DecryptOaep(
+            existing.Encrypt(data, System.Security.Cryptography.RSAEncryptionPadding.OaepSHA256), key, RsaOaepHash.Sha256));
+        Assert.True(service.Verify(data, service.Sign(data, key), key));
+    }
 }

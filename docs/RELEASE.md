@@ -16,7 +16,7 @@ Run from the repository root, on the branch that will be merged:
       heading renamed to `X.Y.Z`).
 - [ ] `<PackageReleaseNotes>` in the library csproj summarizes the release and points to `RELEASENOTES.md`.
 - [ ] README badges and the "what's new" callout reflect `X.Y.Z`.
-- [ ] `<TargetFrameworks>` reflect the `net8.0` + `net10.0` policy (`netstandard*` preserved); any change was
+- [ ] `<TargetFrameworks>` reflect the policy: `netstandard2.0` plus every .NET LTS still in support; any change was
       proposed/confirmed and logged in `RELEASENOTES.md` *Compatibility*.
 - [ ] Clean, warning-free build across all TFMs:
       ```bash
@@ -24,7 +24,7 @@ Run from the repository root, on the branch that will be merged:
       ```
 - [ ] Full test suite green:
       ```bash
-      dotnet test Enigma.Core.slnx -c Release
+      dotnet test --solution Enigma.Core.slnx -c Release
       # If the test apphost can't find the runtime, prefix: DOTNET_ROOT=~/.dotnet
       ```
 - [ ] README samples and any CLI reference verified against the built version.
@@ -42,8 +42,8 @@ git pull
 ## 3. Tag the release
 
 Match the repo's existing tag convention — run `git tag` to see how prior releases were tagged (bare `X.Y.Z`
-vs. `vX.Y.Z`). Prior releases here are tagged **bare** (`1.0.0`, `1.1.0`), so continue with a bare `X.Y.Z`
-tag. Tag the merge commit and push the tag:
+vs. `vX.Y.Z`). Prior releases here are tagged **bare** (`1.0.0`, `1.1.0`, `2.0.0`), so continue with a
+bare `X.Y.Z` tag. Tag the merge commit and push the tag:
 
 ```bash
 git tag X.Y.Z

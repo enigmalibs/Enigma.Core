@@ -29,18 +29,25 @@ internal static class TestCrlBuilder
     /// <paramref name="revokedCertificatePems"/> yields a valid, empty CRL.
     /// </summary>
     internal static string CreateCrl(string issuerCertificatePem, string issuerPrivateKeyPem, params string[] revokedCertificatePems)
+        => CreateCrl(issuerCertificatePem, issuerPrivateKeyPem, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), revokedCertificatePems);
+
+    /// <summary>
+    /// Builds a CRL as the overload above does, with an explicit currency window. A <see langword="null"/>
+    /// <paramref name="nextUpdate"/> omits the field, which RFC 5280 forbids but ASN.1 allows.
+    /// </summary>
+    internal static string CreateCrl(string issuerCertificatePem, string issuerPrivateKeyPem, DateTimeOffset thisUpdate, DateTimeOffset? nextUpdate, params string[] revokedCertificatePems)
     {
         var issuerCertificate = ReadCertificate(issuerCertificatePem);
         var issuerPrivateKey = ReadPrivateKey(issuerPrivateKeyPem);
 
-        var now = DateTime.UtcNow;
         var generator = new X509V2CrlGenerator();
         generator.SetIssuerDN(issuerCertificate.SubjectDN);
-        generator.SetThisUpdate(now.AddDays(-1));
-        generator.SetNextUpdate(now.AddDays(1));
+        generator.SetThisUpdate(thisUpdate.UtcDateTime);
+        if (nextUpdate is { } next)
+            generator.SetNextUpdate(next.UtcDateTime);
 
         foreach (var revokedPem in revokedCertificatePems)
-            generator.AddCrlEntry(ReadCertificate(revokedPem).SerialNumber, now.AddDays(-1), CrlReason.KeyCompromise);
+            generator.AddCrlEntry(ReadCertificate(revokedPem).SerialNumber, thisUpdate.UtcDateTime, CrlReason.KeyCompromise);
 
         var crl = generator.Generate(new Asn1SignatureFactory(SignatureAlgorithm, issuerPrivateKey));
         return WritePem(crl);

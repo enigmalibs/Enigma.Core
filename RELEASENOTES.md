@@ -1,3 +1,159 @@
+# Enigma.Core v3.0.0 Release Notes
+
+A MAJOR release that ships the outcome of a full review of the library. **Most code compiles unchanged, but
+everything must be recompiled**: an assembly built against 2.x fails at run time on 3.0.0. The algorithm
+factories have one `Create` method, the certificate service is split into four roles, and several calls now
+refuse input that used to give an unsafe or useless result.
+
+Read *Breaking Changes & Migration* before upgrading. **Data written by 2.0.0 still loads**: keys,
+certificates, PKCS#12 archives and encrypted data need no conversion.
+
+## Breaking Changes & Migration
+
+Nothing is marked `[Obsolete]`: what is removed is gone, and there are no compatibility shims.
+
+### Recompile everything that references Enigma.Core
+
+Update the package, then rebuild every project and package of yours that uses it. Replacing only the DLL, or
+keeping a library that was built against 2.x, raises `MissingMethodException` or `TypeLoadException` at the
+first call to a factory, an extension method or the certificate service.
+
+Then check whether your code does one of these:
+
+| Your code… | What to do |
+|---|---|
+| calls a named factory method without importing the factory's namespace, for example on a `var` | Add the `using`, such as `using Enigma.Core.Symmetric.BlockCiphers;` |
+| implements or mocks one of the five algorithm factory interfaces | Implement or set up `Create`; the named methods are now extension methods, which cannot be mocked |
+| implements or mocks `IX509CertificateService` | Add the new `IsRevoked` overload; an explicit implementation must name the interface that now declares the member |
+| names an extension class, as in `StreamExtensionsInt32.WriteInt(stream, 1)` | Use the new class name |
+| catches exceptions from the calls under *Stricter checks* or *Fixes* | Check that it still catches the right type |
+
+### The algorithm factories have one method, `Create`
+
+A new algorithm used to add a member to a public interface. It now adds an enum value.
+
+| Interface | Its only member |
+|---|---|
+| `IBlockCipherServiceFactory` | `Create(BlockCipherAlgorithm, int bufferSize = 4096)` |
+| `IStreamCipherServiceFactory` | `Create(StreamCipherAlgorithm, int bufferSize = 4096)` |
+| `IHashServiceFactory` | `Create(DigestAlgorithm, int bufferSize = 4096)` |
+| `IHmacServiceFactory` | `Create(HmacAlgorithm, int bufferSize = 4096)` |
+| `IChecksumServiceFactory` | `Create(ChecksumAlgorithm, int bufferSize = 4096)` |
+
+The named methods, such as `CreateAesService`, `CreateSha3Service` and `CreateCrc32CService`, are now extension
+methods in the same namespaces, with the same parameters:
+
+```csharp
+using Enigma.Core.Symmetric.BlockCiphers;
+
+var factory = new BlockCipherServiceFactory();
+IBlockCipherService aes = factory.CreateAesService();                  // as before
+IBlockCipherService same = factory.Create(BlockCipherAlgorithm.Aes);   // new
+```
+
+### The extension classes are named after the type they extend
+
+| Removed | Replacement |
+|---|---|
+| `EncodingExtensions`, methods on `byte[]` | `ByteArrayExtensions` |
+| `EncodingExtensions`, methods on `string` | `StringExtensions` |
+| `StreamExtensionsBool`, `…Bytes`, `…Double`, `…Float`, `…Int16`, `…Int32`, `…Int64`, `…LengthValue`, `…TagLengthValue` | `StreamExtensions` |
+
+The namespace and the methods are the same, so code that uses the extension syntax compiles unchanged.
+
+### `IX509CertificateService` is the combination of four interfaces
+
+Its members moved to `IX509CertificateIssuer`, `IX509CertificateValidator`, `IX509CertificateInspector` and
+`IX509CertificateConverter`, which it inherits. Code that calls the service compiles unchanged.
+
+### Stricter checks
+
+These calls used to succeed. The error now appears where the mistake is made.
+
+| Call | Now throws | When |
+|---|---|---|
+| `IsRevoked` | `CryptographicException` | the CRL is expired, not yet valid or has no `nextUpdate`, or another authority than the CRL's issued the certificate; it used to return `false` |
+| `IssueCertificate` | `ArgumentException` | the issuer key does not belong to the issuer certificate, or that certificate is not a CA |
+| `IssueCertificate`, `GenerateSelfSignedCertificate` | `ArgumentException` | the validity period does not end after it starts |
+| `GenerateRsaKey` | `ArgumentOutOfRangeException` | the size is below 2048 bits; existing smaller keys still import and work |
+| `ParseUri` (`IOtpProvisioningService`) | `FormatException` | `BuildUri` would refuse the same values: digits outside 4–9, a period that is not positive, or no account name |
+| `ParseUri`, `BuildUri` | `FormatException`, `ArgumentException` | the issuer or the account name contains a colon, which the Key URI format forbids; such names used to come back split wrongly |
+
+**Review every call to `IsRevoked`.** A check against an outdated CRL used to pass silently. To check against an
+archived CRL on purpose, pass the time at which it must be current:
+
+```csharp
+bool revokedThen = certificates.IsRevoked(leafPem, crlPem, caCertPem, signingTime);
+```
+
+### `ExportPkcs12` writes stronger archives
+
+The key and the certificates are protected with AES-256-CBC and PBKDF2-HMAC-SHA256 instead of 3DES and 40-bit
+RC2. Software that knows only the old algorithms, such as Windows Server 2016 and earlier, cannot open the new
+archives. Existing archives still import, and Enigma.Core 2.0.0 reads the new ones.
+
+### The `net8.0` target is gone
+
+.NET 8 left support on 2026-11-10. A .NET 8 application still installs the package and gets the .NET Standard
+2.0 build, which has the same public API.
+
+## New Features
+
+- **Choose the algorithm at run time**: the block-cipher, stream-cipher, hash, HMAC and checksum factories take
+  it as an enum value.
+- **Depend on one certificate role**: a class that only validates chains can take `IX509CertificateValidator`
+  instead of the whole service.
+- **`IsRevoked` at a given time**: a new overload takes the time at which the CRL must be current.
+- **A clock for TOTP**: a second `TotpServiceFactory` constructor takes a `Func<DateTimeOffset>`, so tests can
+  fix the time.
+
+## Fixes
+
+- A wrong passphrase on a PBES2-encrypted private-key PEM now always throws `CryptographicException`.
+  About once in 256 attempts it used to surface as the `ArgumentException` that means "malformed PEM".
+  This covers `RsaKey.ImportPrivateKeyPem` and the ML-DSA and ML-KEM PEM services.
+- `IPaddingService.Unpad` throws `CryptographicException` for corrupt padding instead of leaking a
+  BouncyCastle exception type, and now also rejects a padding length larger than one block.
+- Importing a malformed public-key PEM throws an `ArgumentException` that names `pem` and speaks of the public
+  key, and a key of an unknown algorithm no longer leaks a BouncyCastle exception type.
+- The no-padding service returns a copy, as `IPaddingService` promises. It used to return the caller's own
+  array, so clearing the result also cleared the input.
+- An undefined `PaddingScheme` throws `ArgumentOutOfRangeException` for `padding` in ECB and CBC mode.
+- Decoding invalid hexadecimal text throws `FormatException`, like Base64 and Base32, instead of
+  `IOException` or `IndexOutOfRangeException`.
+- The typed stream extensions (`WriteInt`, `ReadDouble`, …) no longer allocate a buffer per call.
+- All stream extensions check their arguments before touching the stream: `ArgumentNullException` and
+  `ArgumentOutOfRangeException` replace `NullReferenceException` and `OverflowException`, and a refused
+  record no longer leaves its tag behind.
+- Block and stream ciphers use asynchronous I/O only, so they work on streams that refuse synchronous calls,
+  such as an ASP.NET Core request or response body. The last flush now covers the final block, and a
+  cancelled encryption no longer writes one.
+- The documentation now warns that a failed GCM decryption leaves unauthenticated plaintext in the output stream,
+  and shows how to decrypt to a file safely. It also marks DES, 3DES, Blowfish, CAST5, IDEA and the SHA-1 options
+  as legacy.
+
+## Dependencies
+
+- The runtime dependencies are unchanged: **BouncyCastle.Cryptography 2.7.0**, and `System.Buffers` 4.6.1 on
+  .NET Standard 2.0 only.
+- `PolySharp` **1.16.0 → 1.17.1**: used to compile the .NET Standard 2.0 build, not a dependency of the package.
+- Tests only: `xunit.v3` **3.2.2 → 4.0.4**, and `Microsoft.Testing.Extensions.CodeCoverage` 18.12.0 replaces
+  `coverlet.collector`.
+
+## Compatibility
+
+- Target frameworks: .NET Standard 2.0, .NET 8.0 and .NET 10.0 → **.NET Standard 2.0 and .NET 10.0**. Dropping
+  .NET 8.0 is a compatibility break; see above.
+- **Data is compatible in both directions.** Encrypted data, key PEMs (RSA, ML-DSA, ML-KEM), certificates, PKCS#12
+  archives, typed stream records and otpauth URIs were exchanged between 2.0.0 and 3.0.0 and read correctly each
+  way. Hash, HMAC, CRC and PBKDF2 results are identical.
+
+## Version
+
+- Release: **3.0.0**.
+
+---
+
 # Enigma.Core v2.0.0 Release Notes
 
 The first MAJOR release. **RSA key material now crosses the public surface as a reusable `RsaKey`

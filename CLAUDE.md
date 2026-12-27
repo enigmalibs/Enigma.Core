@@ -17,6 +17,10 @@ The whole library follows one pattern: **service + factory + DI**.
   cryptographic operation.
 - A **factory** (`IHashServiceFactory`, `IBlockCipherServiceFactory`, …) creates configured service
   instances — the factory selects the algorithm/mode; the service does the work.
+- The hash, HMAC, block-cipher, stream-cipher and checksum factories have a single
+  `Create(<algorithm enum>, …)` member. Named methods (`CreateAesService`, …) are extension members over
+  it, in `<Factory>Extensions`. To add an algorithm, extend the enum, the factory's switch and the
+  extension class — never the interface.
 - Factories are plain classes: construct them with `new HashServiceFactory()`. Their `I…Factory`
   interfaces are designed to register cleanly in any `Microsoft.Extensions.DependencyInjection`
   container. Most factories are parameterless; a few compose others via constructor injection
@@ -42,7 +46,8 @@ Directory.Build.props                Shared build defaults (Authors, Copyright, 
 Directory.Packages.props             Central Package Management (all package versions pinned here)
 .editorconfig                        Code style + analyzer severities
 global.json                          SDK 10.0.100 (latestFeature); test runner = Microsoft.Testing.Platform
-src/Enigma.Core/                     The library
+src/Enigma.Core/                     The library; at its root: CryptoDefaults, RsaSignatureAlgorithm
+  Symmetric/                         CipherPump: the one streaming loop behind block and stream ciphers
   Symmetric/BlockCiphers/            AES, DES, 3DES, Blowfish, Twofish, Serpent, Camellia, CAST5, IDEA, SEED, ARIA, SM4
   Symmetric/StreamCiphers/           ChaCha20, ChaCha20-RFC7539, Salsa20
   Padding/                           None, PKCS#7, ISO 7816-4, ISO 10126-2, ANSI X9.23
@@ -55,22 +60,24 @@ src/Enigma.Core/                     The library
   Asymmetric/PublicKey/              RSA (encryption, signing, PEM)
   Asymmetric/Pqc/                    ML-KEM, ML-DSA (+ PEM serialization per family)
   Certificates/                      X.509 generation, CSR, issuance, chain validation, CRL, PKCS#12/DER, info
-  Extensions/                        EncodingExtensions, StreamExtensions (typed sync/async stream I/O)
-  Internal/                          Cross-category internals (PemEnvelope: the one PEM/PBES2 implementation)
-  Utils/                             RandomUtils, CryptoDefaults
+  Extensions/                        ByteArrayExtensions, StringExtensions, StreamExtensions (typed sync/async stream I/O)
+  Internal/                          Cross-category internals (PemEnvelope: the one PEM/PBES2 implementation;
+                                     SecureRandomProvider: the one source of random bytes)
+  Utils/                             RandomUtils
 tests/Enigma.Core.UnitTests/         xUnit v3 test suite (mirrors the src category layout)
   Api/                               Public-surface guard tests (incl. BouncyCastleIsolationTests)
-  Infrastructure/                    Shared test helpers
+  Infrastructure/                    Shared test helpers (incl. the BouncyCastleIsolation reflection walk)
 docs/                                Guides, samples, and the dev-workflow tracking artifacts
 ```
 
 ## Target frameworks & dependencies
 
-- Multi-targets **`netstandard2.0;net8.0;net10.0`**.
+- Multi-targets **`netstandard2.0;net10.0`** — .NET Standard 2.0 for reach, plus every .NET LTS still in
+  support. Tests run on `net10.0`.
 - Runtime dependency: **BouncyCastle.Cryptography 2.7.0** (all TFMs).
-- `System.Buffers` (Span/Memory support) and **PolySharp** (compile-only C# polyfills,
+- `System.Buffers` (`ArrayPool`; it does not bring `Span`) and **PolySharp** (compile-only C# polyfills,
   `PrivateAssets=all`) are referenced on **netstandard2.0 only**; both are framework-provided or
-  unnecessary on net8.0+.
+  unnecessary on net10.0.
 - All versions are managed centrally in `Directory.Packages.props` (do not put `Version=` on
   `<PackageReference>` items).
 
@@ -90,7 +97,13 @@ dotnet test --solution Enigma.Core.slnx -c Release
 dotnet pack src/Enigma.Core/Enigma.Core.csproj -c Release -o ./artifacts
 ```
 
-Tests are **MTP-native**: `xunit.v3` + `coverlet.collector`, with **no** `Microsoft.NET.Test.Sdk`.
+Tests are **MTP-native**: `xunit.v3` 4.x + `Microsoft.Testing.Extensions.CodeCoverage`, with **no**
+`Microsoft.NET.Test.Sdk` and **no** `coverlet.collector` (Microsoft.Testing.Platform does not host it).
+
+```bash
+# Coverage report, written to TestResults/ next to the test assembly
+dotnet test --solution Enigma.Core.slnx -c Release -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
+```
 
 ## Conventions
 

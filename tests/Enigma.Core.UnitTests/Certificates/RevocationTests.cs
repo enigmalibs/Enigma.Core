@@ -100,6 +100,66 @@ public class RevocationTests(CertificateKeyFixture keys)
         Assert.Throws<CryptographicException>(() => keys.NewService().IsRevoked(leafPem, crlPem, rootPem));
     }
 
+    // ---- a CRL that cannot answer the question must throw, never report "not revoked" ----
+
+    [Fact]
+    public void IsRevoked_ExpiredCrl_ThrowsCryptographicException()
+    {
+        var (rootPem, leafPem) = RootAndLeaf();
+        var expiredCrlPem = TestCrlBuilder.CreateCrl(rootPem, RootKeyPem, Ago(10), Ago(3));
+
+        Assert.Contains("expired", Assert.Throws<CryptographicException>(
+            () => keys.NewService().IsRevoked(leafPem, expiredCrlPem, rootPem)).Message);
+    }
+
+    [Fact]
+    public void IsRevoked_NotYetValidCrl_ThrowsCryptographicException()
+    {
+        var (rootPem, leafPem) = RootAndLeaf();
+        var futureCrlPem = TestCrlBuilder.CreateCrl(rootPem, RootKeyPem, FromNow(3), FromNow(10));
+
+        Assert.Contains("not yet valid", Assert.Throws<CryptographicException>(
+            () => keys.NewService().IsRevoked(leafPem, futureCrlPem, rootPem)).Message);
+    }
+
+    [Fact]
+    public void IsRevoked_CrlWithoutNextUpdate_ThrowsCryptographicException()
+    {
+        var (rootPem, leafPem) = RootAndLeaf();
+        var openEndedCrlPem = TestCrlBuilder.CreateCrl(rootPem, RootKeyPem, Ago(1), nextUpdate: null);
+
+        Assert.Contains("next-update", Assert.Throws<CryptographicException>(
+            () => keys.NewService().IsRevoked(leafPem, openEndedCrlPem, rootPem)).Message);
+    }
+
+    [Fact]
+    public void IsRevoked_CertificateFromAnotherIssuer_ThrowsCryptographicException()
+    {
+        var (rootPem, _) = RootAndLeaf();
+        var service = keys.NewService();
+        var otherRootPem = service.GenerateSelfSignedCertificate(
+            "CN=Unrelated Root CA", keys.UnrelatedRootPrivateKey, Ago(1), FromNow(3650), options: CaOptions);
+        // The CRL is genuine and current, but its issuer never issued this certificate.
+        var crlPem = TestCrlBuilder.CreateCrl(rootPem, RootKeyPem);
+
+        Assert.Contains("issuer", Assert.Throws<CryptographicException>(
+            () => service.IsRevoked(otherRootPem, crlPem, rootPem)).Message);
+    }
+
+    [Fact]
+    public void IsRevoked_ExplicitTime_IsTheTimeTheCrlMustBeCurrentAt()
+    {
+        var (rootPem, leafPem) = RootAndLeaf();
+        var service = keys.NewService();
+        var pastCrlPem = TestCrlBuilder.CreateCrl(rootPem, RootKeyPem, Ago(10), Ago(3), leafPem);
+        var currentCrlPem = TestCrlBuilder.CreateCrl(rootPem, RootKeyPem, Ago(1), FromNow(1), leafPem);
+
+        // Expired today, but current five days ago...
+        Assert.True(service.IsRevoked(leafPem, pastCrlPem, rootPem, Ago(5)));
+        // ...and the other way round.
+        Assert.Throws<CryptographicException>(() => service.IsRevoked(leafPem, currentCrlPem, rootPem, Ago(5)));
+    }
+
     [Fact]
     public void IsRevoked_MalformedCrlPem_Throws()
     {

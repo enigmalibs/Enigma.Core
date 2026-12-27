@@ -13,6 +13,18 @@ namespace Enigma.Core.UnitTests.BlockCiphers;
 /// </summary>
 public class BlockCipherValidationTests
 {
+    [Fact]
+    public async Task Encrypt_UndefinedPaddingScheme_ThrowsNamingThePadding()
+    {
+        var service = new BlockCipherServiceFactory().CreateAesService();
+
+        var exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.EncryptAsync(
+            new MemoryStream(), new MemoryStream(), new byte[16], new byte[16], BlockCipherMode.Cbc,
+            (PaddingScheme)99, cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Equal("padding", exception.ParamName);
+    }
+
     private static IBlockCipherService Service() => new BlockCipherServiceFactory().CreateAesService();
 
     [Fact]

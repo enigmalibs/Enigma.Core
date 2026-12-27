@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <PackageId>Enigma.Core</PackageId>
-    <Version>2.0.0</Version>
+    <Version>3.0.0</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Title>Enigma.Core — .NET Cryptography Library</Title>
     <Description>A modern, service- and factory-oriented .NET cryptography library built on BouncyCastle, designed for dependency injection. Provides block ciphers (AES, DES, 3DES, Blowfish, Twofish, Serpent, Camellia, CAST5, IDEA, SEED, ARIA, SM4) with ECB/CBC/CTR/GCM (incl. AAD) modes, stream ciphers (ChaCha20, ChaCha20-RFC7539, Salsa20), RSA (PKCS#1 v1.5 &amp; OAEP encryption, signing, PEM) over a reusable RsaKey handle, post-quantum cryptography (ML-DSA and ML-KEM, each with key PEM import/export and optional PBES2 encryption), X.509 certificates (generation, CSR, issuance, chain validation, CRL revocation, PKCS#12/DER import-export), hashing (MD5, SHA-1, SHA-256, SHA-512, SHA-3), HMAC, CRC checksums (CRC-16 ARC/CCITT-FALSE/XMODEM/MODBUS/KERMIT and CRC-32 ISO-HDLC/CRC-32C, for error detection only), one-time passwords (HOTP/TOTP with otpauth provisioning), key derivation (PBKDF2, Argon2), padding schemes, and data encoding (Base64, Base32, Hex).</Description>
@@ -13,7 +13,7 @@
     <RepositoryUrl>https://github.com/enigmalibs/Enigma.Core</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/enigmalibs/Enigma.Core</PackageProjectUrl>
-    <PackageReleaseNotes>BREAKING: RSA key material now crosses the public surface as a reusable RsaKey handle instead of PEM text. Every PEM-string overload on IPublicKeyService was removed outright — nothing was deprecated, so there is no transition window — GenerateRsaKeyPair became GenerateRsaKey, and the per-call char[] password parameter is gone: a passphrase is supplied once, at RsaKey.ImportPrivateKeyPem. IX509CertificateService moved to the same handle, and ImportPkcs12 now returns (string certificatePem, RsaKey privateKey). Encrypted private keys are now written as PBES2 (PBKDF2-HMAC-SHA256, AES-256-CBC); reading still accepts unencrypted PKCS#8, PBES2 and traditional-OpenSSL, so existing key files keep working — only the API breaks, not the files. New: ML-DSA and ML-KEM key PEM services, and a Checksum module with seven CRC-16/CRC-32 variants (error detection, never a security primitive). Still targets netstandard2.0/net8.0/net10.0 on BouncyCastle 2.7.0. See RELEASENOTES.md for the full details.</PackageReleaseNotes>
+    <PackageReleaseNotes>BREAKING: recompile when you upgrade; an assembly built against 2.x fails at run time on 3.0.0. The block-cipher, stream-cipher, hash, HMAC and checksum factory interfaces now have one member, Create(algorithm). The named methods, such as CreateAesService, are extension methods in the same namespaces: calls compile unchanged, but your own implementations and test doubles must implement Create. The extension classes are renamed after the type they extend. IX509CertificateService combines four smaller interfaces and has a new IsRevoked overload. Stricter checks: IsRevoked throws for a stale or foreign CRL instead of returning false, IssueCertificate refuses an issuer that is not a CA or whose key does not match, GenerateRsaKey refuses keys below 2048 bits, and ParseUri refuses what BuildUri could not produce. ExportPkcs12 now uses AES-256 and PBKDF2-SHA256, which Windows Server 2016 and earlier cannot open. The net8.0 target is gone; .NET 8 applications get the .NET Standard 2.0 build, with the same API. Keys, archives and encrypted data written by 2.0.0 still load. Targets netstandard2.0/net10.0 on BouncyCastle 2.7.0. See RELEASENOTES.md for the full details.</PackageReleaseNotes>
   </PropertyGroup>
   <!-- Package README and LICENSE files, packed at the nupkg root. Paths are relative to this csproj
        at src/Enigma.Core/; PackageReadmeFile/PackageLicenseFile above reference them by file name. -->
@@ -26,8 +26,8 @@
   <ItemGroup>
     <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
-  <!-- System.Buffers (Span/Memory/ArrayPool support) is framework-provided on net8.0+; it is only
-       needed as an explicit package on netstandard2.0. Referencing it on net8.0/net10.0 would raise
+  <!-- System.Buffers (ArrayPool) is framework-provided on net10.0; it is only
+       needed as an explicit package on netstandard2.0. Referencing it on net10.0 would raise
        NU1510 and fail the zero-warnings build. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
     <PackageReference Include="System.Buffers" />

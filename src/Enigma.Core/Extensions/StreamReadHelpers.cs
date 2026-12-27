@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -23,6 +24,22 @@ internal static class StreamReadHelpers
             totalRead += bytesRead;
         }
     }
+
+#if NET
+    /// <summary>
+    /// Fill <paramref name="buffer"/> from the stream.
+    /// </summary>
+    internal static void ReadExact(Stream stream, Span<byte> buffer)
+    {
+        while (!buffer.IsEmpty)
+        {
+            var bytesRead = stream.Read(buffer);
+            if (bytesRead == 0)
+                throw new IOException("Incorrect number of bytes read");
+            buffer = buffer[bytesRead..];
+        }
+    }
+#endif
 
     /// <summary>
     /// Asynchronously read exactly <paramref name="count"/> bytes starting at <paramref name="offset"/> into <paramref name="buffer"/>.

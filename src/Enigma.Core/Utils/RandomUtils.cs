@@ -1,5 +1,5 @@
 using System;
-using Org.BouncyCastle.Security;
+using Enigma.Core.Internal;
 
 namespace Enigma.Core.Utils;
 
@@ -8,11 +8,6 @@ namespace Enigma.Core.Utils;
 /// </summary>
 public static class RandomUtils
 {
-    [ThreadStatic]
-    private static SecureRandom? _secureRandom;
-
-    private static SecureRandom GetSecureRandom() => _secureRandom ??= new SecureRandom();
-
     /// <summary>
     /// Generate random bytes
     /// </summary>
@@ -23,9 +18,8 @@ public static class RandomUtils
     {
         if (size <= 0) throw new ArgumentException("Size must be greater than zero.", nameof(size));
 
-        var sr = GetSecureRandom();
         var bytes = new byte[size];
-        sr.NextBytes(bytes);
+        SecureRandomProvider.Shared.NextBytes(bytes);
         return bytes;
     }
 }

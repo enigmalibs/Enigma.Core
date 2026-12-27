@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
+using Enigma.Core.Internal;
+using Org.BouncyCastle.Asn1.Nist;
+using Org.BouncyCastle.Asn1.Pkcs;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Crypto;
-using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.OpenSsl;
 using Org.BouncyCastle.Pkcs;
 using Org.BouncyCastle.Security;
@@ -39,19 +41,9 @@ internal static class X509CertUtils
         }
     }
 
-    /// <summary>Derives the RSA public key that pairs with an RSA private key.</summary>
-    internal static AsymmetricKeyParameter DerivePublicKey(AsymmetricKeyParameter privateKey)
-    {
-        if (privateKey is RsaPrivateCrtKeyParameters crt)
-            return new RsaKeyParameters(isPrivate: false, crt.Modulus, crt.PublicExponent);
-
-        throw new ArgumentException(
-            "The private key is not an RSA private key with the parameters required to derive its public key.");
-    }
-
     /// <summary>Generates a random 128-bit non-negative certificate serial number.</summary>
-    internal static BcBigInteger GenerateSerialNumber(SecureRandom random)
-        => BigIntegers.CreateRandomBigInteger(128, random);
+    internal static BcBigInteger GenerateSerialNumber()
+        => BigIntegers.CreateRandomBigInteger(128, SecureRandomProvider.Shared);
 
     /// <summary>
     /// Adds the <c>BasicConstraints</c>, <c>KeyUsage</c> and <c>SubjectAlternativeName</c> extensions to a
@@ -157,7 +149,7 @@ internal static class X509CertUtils
     /// Bundles a certificate + private key (+ optional chain) into a password-protected PKCS#12 archive under a
     /// fixed alias. An empty <paramref name="password"/> is honoured (produces a MAC'd archive with an empty passphrase).
     /// </summary>
-    internal static byte[] ExportPkcs12(X509Certificate certificate, AsymmetricKeyParameter privateKey, char[] password, IReadOnlyList<X509Certificate> chain, SecureRandom random)
+    internal static byte[] ExportPkcs12(X509Certificate certificate, AsymmetricKeyParameter privateKey, char[] password, IReadOnlyList<X509Certificate> chain)
     {
         const string alias = "enigma";
 
@@ -166,11 +158,16 @@ internal static class X509CertUtils
         for (var i = 0; i < chain.Count; i++)
             entries[i + 1] = new X509CertificateEntry(chain[i]);
 
-        var store = new Pkcs12StoreBuilder().Build();
+        // BouncyCastle's own defaults are 3DES for the key and 40-bit RC2 for the certificates. The iteration count
+        // (1024) and the SHA-1 integrity MAC are constants inside its store and cannot be raised from here.
+        var store = new Pkcs12StoreBuilder()
+            .SetKeyAlgorithm(NistObjectIdentifiers.IdAes256Cbc, PkcsObjectIdentifiers.IdHmacWithSha256)
+            .SetCertAlgorithm(NistObjectIdentifiers.IdAes256Cbc, PkcsObjectIdentifiers.IdHmacWithSha256)
+            .Build();
         store.SetKeyEntry(alias, new AsymmetricKeyEntry(privateKey), entries);
 
         using var stream = new MemoryStream();
-        store.Save(stream, password, random);
+        store.Save(stream, password, SecureRandomProvider.Shared);
         return stream.ToArray();
     }
 
@@ -214,6 +211,23 @@ internal static class X509CertUtils
         throw new ArgumentException("The PKCS#12 archive contains no key entry with a certificate.", paramName);
     }
 
+    /// <summary>Whether a certificate carries the basic constraint that makes it a certificate authority.</summary>
+    internal static bool IsCertificateAuthority(X509Certificate certificate) => certificate.GetBasicConstraints() >= 0;
+
+    /// <summary>Whether <paramref name="publicKey"/> is the key <paramref name="certificate"/> was issued for.</summary>
+    internal static bool CertifiesKey(X509Certificate certificate, AsymmetricKeyParameter publicKey)
+    {
+        try
+        {
+            return publicKey.Equals(certificate.GetPublicKey());
+        }
+        // BouncyCastle cannot decode a key of an algorithm it does not know, which is then certainly another key.
+        catch (SecurityUtilityException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Reads the descriptive fields (identity, serial, validity, algorithm, version, thumbprint and the CA/KeyUsage/SAN extensions) from a certificate.</summary>
     internal static CertificateInfo ExtractInfo(X509Certificate certificate) => new()
     {
@@ -225,7 +239,7 @@ internal static class X509CertUtils
         SignatureAlgorithm = certificate.SigAlgName,
         Version = certificate.Version,
         Thumbprint = ComputeThumbprint(certificate),
-        IsCertificateAuthority = certificate.GetBasicConstraints() >= 0,
+        IsCertificateAuthority = IsCertificateAuthority(certificate),
         KeyUsage = FromBcKeyUsage(certificate.GetKeyUsage()),
         SubjectAlternativeNames = ExtractSubjectAlternativeNames(certificate),
     };
@@ -264,7 +278,7 @@ internal static class X509CertUtils
             var generalNames = GeneralNames.GetInstance(X509ExtensionUtilities.FromExtensionValue(extensionValue));
             var names = new List<string>();
             foreach (var name in generalNames.GetNames())
-                names.Add(name.Name.ToString()!);
+                names.Add(name.Name.ToString() ?? string.Empty);
             return names;
         }
         // A structurally invalid SAN extension is treated as "no SANs". BouncyCastle surfaces ASN.1 decode
@@ -289,7 +303,7 @@ internal static class X509CertUtils
     private static SysBigInteger ToSystemBigInteger(BcBigInteger value) => SysBigInteger.Parse(value.ToString());
 
     // X.509 times are UTC wall-clock; interpret the decoded value as UTC (converting only a Local-kind value).
-    private static DateTimeOffset ToDateTimeOffset(DateTime value)
+    internal static DateTimeOffset ToDateTimeOffset(DateTime value)
     {
         var utc = value.Kind == DateTimeKind.Local
             ? value.ToUniversalTime()

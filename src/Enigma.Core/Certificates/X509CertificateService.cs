@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using Enigma.Core.Asymmetric.PublicKey;
+using Enigma.Core.Internal;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Operators;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -26,20 +27,19 @@ namespace Enigma.Core.Certificates;
 /// </remarks>
 public sealed class X509CertificateService : IX509CertificateService
 {
-    private readonly SecureRandom _random = new();
-
     /// <inheritdoc />
     public string GenerateSelfSignedCertificate(string subjectDistinguishedName, RsaKey privateKey, DateTimeOffset notBefore, DateTimeOffset notAfter, RsaSignatureAlgorithm signatureAlgorithm = RsaSignatureAlgorithm.Sha256WithRsa, X509CertificateOptions? options = null)
     {
         if (subjectDistinguishedName is null) throw new ArgumentNullException(nameof(subjectDistinguishedName));
         if (privateKey is null) throw new ArgumentNullException(nameof(privateKey));
+        RequireValidityPeriod(notBefore, notAfter);
 
         var subject = X509CertUtils.ParseDistinguishedName(subjectDistinguishedName, nameof(subjectDistinguishedName));
         var signingKey = RequirePrivate(privateKey, nameof(privateKey));
-        var publicKey = X509CertUtils.DerivePublicKey(signingKey);
+        var publicKey = privateKey.BcPublicKey;
 
         var generator = new X509V3CertificateGenerator();
-        generator.SetSerialNumber(X509CertUtils.GenerateSerialNumber(_random));
+        generator.SetSerialNumber(X509CertUtils.GenerateSerialNumber());
         generator.SetIssuerDN(subject);
         generator.SetSubjectDN(subject);
         generator.SetNotBefore(notBefore.UtcDateTime);
@@ -58,7 +58,7 @@ public sealed class X509CertificateService : IX509CertificateService
 
         var subject = X509CertUtils.ParseDistinguishedName(subjectDistinguishedName, nameof(subjectDistinguishedName));
         var signingKey = RequirePrivate(privateKey, nameof(privateKey));
-        var publicKey = X509CertUtils.DerivePublicKey(signingKey);
+        var publicKey = privateKey.BcPublicKey;
 
         Pkcs10CertificationRequest csr;
         try
@@ -85,6 +85,7 @@ public sealed class X509CertificateService : IX509CertificateService
     public string IssueCertificate(string certificateSigningRequestPem, string issuerCertificatePem, RsaKey issuerPrivateKey, DateTimeOffset notBefore, DateTimeOffset notAfter, RsaSignatureAlgorithm signatureAlgorithm = RsaSignatureAlgorithm.Sha256WithRsa, X509CertificateOptions? options = null)
     {
         if (issuerPrivateKey is null) throw new ArgumentNullException(nameof(issuerPrivateKey));
+        RequireValidityPeriod(notBefore, notAfter);
 
         var csr = X509CertUtils.ReadCsr(certificateSigningRequestPem, nameof(certificateSigningRequestPem));
         if (!VerifyCsr(csr))
@@ -92,10 +93,20 @@ public sealed class X509CertificateService : IX509CertificateService
 
         var issuerCertificate = X509CertUtils.ReadCertificate(issuerCertificatePem, nameof(issuerCertificatePem));
         var issuerSigningKey = RequirePrivate(issuerPrivateKey, nameof(issuerPrivateKey));
+
+        // Either mistake yields a well-formed certificate that no chain validation will ever accept, and the only
+        // later symptom is a bare "false" from ValidateChain. Refuse it here, where the cause is still known.
+        if (!X509CertUtils.IsCertificateAuthority(issuerCertificate))
+            throw new ArgumentException(
+                "The issuer certificate is not a certificate authority (no CA basic constraint).", nameof(issuerCertificatePem));
+        if (!X509CertUtils.CertifiesKey(issuerCertificate, issuerPrivateKey.BcPublicKey))
+            throw new ArgumentException(
+                "The private key does not belong to the issuer certificate.", nameof(issuerPrivateKey));
+
         var csrInfo = csr.GetCertificationRequestInfo();
 
         var generator = new X509V3CertificateGenerator();
-        generator.SetSerialNumber(X509CertUtils.GenerateSerialNumber(_random));
+        generator.SetSerialNumber(X509CertUtils.GenerateSerialNumber());
         generator.SetIssuerDN(issuerCertificate.SubjectDN);
         generator.SetSubjectDN(csrInfo.Subject);
         generator.SetNotBefore(notBefore.UtcDateTime);
@@ -148,6 +159,10 @@ public sealed class X509CertificateService : IX509CertificateService
 
     /// <inheritdoc />
     public bool IsRevoked(string certificatePem, string crlPem, string issuerCertificatePem)
+        => IsRevoked(certificatePem, crlPem, issuerCertificatePem, DateTimeOffset.UtcNow);
+
+    /// <inheritdoc />
+    public bool IsRevoked(string certificatePem, string crlPem, string issuerCertificatePem, DateTimeOffset validationTime)
     {
         var certificate = X509CertUtils.ReadCertificate(certificatePem, nameof(certificatePem));
         var issuerCertificate = X509CertUtils.ReadCertificate(issuerCertificatePem, nameof(issuerCertificatePem));
@@ -167,6 +182,13 @@ public sealed class X509CertificateService : IX509CertificateService
             throw new CryptographicException(
                 "The CRL signature could not be verified against the issuer certificate.", ex);
         }
+
+        RequireCurrent(crl, validationTime);
+
+        // Serial numbers are unique per issuer only, so another authority's CRL says nothing about this certificate.
+        // Names are compared rather than keys: a CA may sign its CRLs with a different key than its certificates.
+        if (!certificate.IssuerDN.Equivalent(crl.IssuerDN, inOrder: true))
+            throw new CryptographicException("The CRL was not issued by the certificate's issuer.");
 
         return crl.GetRevokedCertificate(certificate.SerialNumber) is not null;
     }
@@ -193,7 +215,7 @@ public sealed class X509CertificateService : IX509CertificateService
             foreach (var chainPem in chainPems)
                 chain.Add(X509CertUtils.ReadCertificate(chainPem, nameof(chainPems)));
 
-        return X509CertUtils.ExportPkcs12(certificate, key, password, chain, _random);
+        return X509CertUtils.ExportPkcs12(certificate, key, password, chain);
     }
 
     /// <inheritdoc />
@@ -220,6 +242,26 @@ public sealed class X509CertificateService : IX509CertificateService
     public string ImportCertificateFromDer(byte[] derEncodedCertificate)
         => X509CertUtils.WritePem(X509CertUtils.ReadCertificateFromDer(derEncodedCertificate, nameof(derEncodedCertificate)));
 
+    private static void RequireValidityPeriod(DateTimeOffset notBefore, DateTimeOffset notAfter)
+    {
+        if (notAfter <= notBefore)
+            throw new ArgumentException("The end of the validity period must be later than its start.", nameof(notAfter));
+    }
+
+    // An expired CRL may be missing revocations published since, and a replayed one always is, so neither may answer
+    // "not revoked". RFC 5280 makes nextUpdate mandatory; without it there is no way to tell.
+    private static void RequireCurrent(X509Crl crl, DateTimeOffset validationTime)
+    {
+        if (X509CertUtils.ToDateTimeOffset(crl.ThisUpdate) > validationTime)
+            throw new CryptographicException("The CRL is not yet valid at the validation time.");
+
+        if (crl.NextUpdate is not { } nextUpdate)
+            throw new CryptographicException("The CRL carries no next-update time, so it cannot be shown to be current.");
+
+        if (X509CertUtils.ToDateTimeOffset(nextUpdate) < validationTime)
+            throw new CryptographicException("The CRL has expired at the validation time.");
+    }
+
     // The BouncyCastle key a signing / bundling operation runs on. A public-only handle is a bad argument to the
     // method rather than a broken handle, so it is reported as ArgumentException naming the parameter the caller
     // passed — the same mapping PublicKeyService applies to its own private-key operations.
@@ -237,7 +279,7 @@ public sealed class X509CertificateService : IX509CertificateService
     {
         try
         {
-            var factory = new Asn1SignatureFactory(SignatureAlgorithms.ToJcaName(algorithm), signingKey, _random);
+            var factory = new Asn1SignatureFactory(SignatureAlgorithms.ToJcaName(algorithm), signingKey, SecureRandomProvider.Shared);
             return generator.Generate(factory);
         }
         catch (CryptoException ex)

@@ -5,10 +5,9 @@ using TextEncoding = System.Text.Encoding;
 namespace Enigma.Core.UnitTests.Extensions;
 
 /// <summary>
-/// Foundation covers only the <see cref="System.Text.Encoding"/>-backed half of
-/// <c>EncodingExtensions</c>: the UTF-8-default contract and the explicit-encoding helpers. The
-/// Base64/Hex/Base32 round-trip tests move to the Encoding feature, where those services are
-/// implemented (they throw <see cref="System.NotImplementedException"/> as stubs here).
+/// The <see cref="System.Text.Encoding"/>-backed half of
+/// <see cref="ByteArrayExtensions"/> and <see cref="StringExtensions"/>: the UTF-8-default contract and the explicit-encoding helpers. The
+/// Base64/Hex/Base32 half is covered by <see cref="EncodingExtensionsRoundTripTests"/>.
 /// </summary>
 /// <remarks>
 /// TextEncoding aliases System.Text.Encoding: this test namespace lives under Enigma.Core, so a bare
@@ -17,7 +16,7 @@ namespace Enigma.Core.UnitTests.Extensions;
 /// </remarks>
 public class EncodingExtensionsTests
 {
-    // --- Default-encoding contract (the CODE-REVIEW-001 UTF-8-default fix) -------------------
+    // --- Default-encoding contract ------------------------------------------------------------
     // The no-argument overloads must default to UTF-8, NOT Encoding.Default. Encoding.Default
     // resolves to UTF-8 on modern .NET but to the system ANSI code page on netstandard2.0/.NET
     // Framework, so a platform-default would make the same call produce different bytes across
