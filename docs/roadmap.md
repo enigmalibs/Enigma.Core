@@ -61,7 +61,7 @@ records in `docs/done/<ID>.md`. Row order is the work order (append new items la
 | CODE-REVIEW-D5A5 | [Medium] Pin the PKCS#12 protection                                           | DONE   | docs/plan/CODE-REVIEW-D5A5.md |
 | CODE-REVIEW-5564 | [Medium] Floor RSA size, flag weak algos                                      | DONE   | docs/plan/CODE-REVIEW-5564.md |
 | CODE-REVIEW-C16C | [Medium] Merge copy-pasted variants                                           | DONE   | docs/plan/CODE-REVIEW-C16C.md |
-| CODE-REVIEW-6CC4 | [Medium] Split the certificate interface                                      | TODO   | docs/plan/CODE-REVIEW-6CC4.md |
+| CODE-REVIEW-6CC4 | [Medium] Split the certificate interface                                      | DONE   | docs/plan/CODE-REVIEW-6CC4.md |
 | CODE-REVIEW-4F88 | [Medium] Test the untested failure modes                                      | TODO   | docs/plan/CODE-REVIEW-4F88.md |
 | CODE-REVIEW-800E | [Low] Fix argument exception details                                          | TODO   | docs/plan/CODE-REVIEW-800E.md |
 | CODE-REVIEW-9A0A | [Low] Copy data in NoPaddingService                                           | TODO   | docs/plan/CODE-REVIEW-9A0A.md |

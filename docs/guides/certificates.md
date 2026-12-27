@@ -45,6 +45,28 @@ DI-friendly, so you can also register `X509CertificateServiceFactory` against
 `IPublicKeyServiceFactory`) in a Microsoft.Extensions.DependencyInjection
 container and inject them where needed.
 
+### Depending on one role only
+
+`IX509CertificateService` combines four smaller interfaces. A class that only validates
+certificates can ask for `IX509CertificateValidator`, which is easier to replace in a
+test and shows that the class never touches a private key:
+
+| Role | Operations |
+|------|------------|
+| `IX509CertificateIssuer` | self-signed certificates, CSRs, issuance |
+| `IX509CertificateValidator` | chain validation, revocation check |
+| `IX509CertificateInspector` | reading certificate fields |
+| `IX509CertificateConverter` | PKCS#12 and DER export and import |
+
+The factory's service is all four at once, so one instance can serve every role:
+
+```csharp
+services.AddSingleton<IX509CertificateServiceFactory, X509CertificateServiceFactory>();
+services.AddSingleton(sp => sp.GetRequiredService<IX509CertificateServiceFactory>().CreateX509CertificateService());
+services.AddSingleton<IX509CertificateIssuer>(sp => sp.GetRequiredService<IX509CertificateService>());
+services.AddSingleton<IX509CertificateValidator>(sp => sp.GetRequiredService<IX509CertificateService>());
+```
+
 ## Supported operations
 
 | Operation | Method | Returns |
@@ -78,7 +100,8 @@ The other values are `Sha1WithRsa`, `Sha384WithRsa` and `Sha512WithRsa`.
 |------|-----------|------|
 | `X509CertificateServiceFactory` | `Enigma.Core.Certificates` | Concrete factory. Implements `IX509CertificateServiceFactory`. Create with `new`. |
 | `IX509CertificateServiceFactory` | `Enigma.Core.Certificates` | Factory interface. DI-friendly. |
-| `IX509CertificateService` | `Enigma.Core.Certificates` | The certificate service returned by the factory. |
+| `IX509CertificateService` | `Enigma.Core.Certificates` | The certificate service returned by the factory; combines the four roles below. |
+| `IX509CertificateIssuer`, `IX509CertificateValidator`, `IX509CertificateInspector`, `IX509CertificateConverter` | `Enigma.Core.Certificates` | One role each. See [Depending on one role only](#depending-on-one-role-only). |
 | `X509CertificateOptions` | `Enigma.Core.Certificates` | Optional X.509 v3 extensions to embed. `sealed record`, init-only. |
 | `X509KeyUsage` | `Enigma.Core.Certificates` | `[Flags]` enum of permitted key usages. |
 | `CertificateInfo` | `Enigma.Core.Certificates` | `sealed record` of the fields read back from a certificate. |

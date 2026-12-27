@@ -2,6 +2,12 @@
 
 Changes since 2.0.0, collected here for the next release's notes.
 
+## New
+
+- `IX509CertificateService` is now the combination of four smaller interfaces: `IX509CertificateIssuer`,
+  `IX509CertificateValidator`, `IX509CertificateInspector` and `IX509CertificateConverter`. Depend on the one
+  you need. Code that calls the service compiles unchanged, but must be recompiled.
+
 ## Breaking changes
 
 - The `net8.0` asset is gone: .NET 8 left support on 2026-11-10. The package targets .NET Standard 2.0
