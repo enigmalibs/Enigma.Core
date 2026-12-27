@@ -122,6 +122,46 @@ public class OtpProvisioningTests
             () => CreateService().ParseUri($"otpauth://totp/alice?secret={SecretBase32}&digits=abc"));
     }
 
+    // ParseUri must accept only what BuildUri can produce: these are external input, scanned or pasted.
+    [Theory]
+    [InlineData("alice?secret=ABCD&digits=0")]
+    [InlineData("alice?secret=ABCD&digits=3")]
+    [InlineData("alice?secret=ABCD&digits=10")]
+    [InlineData("alice?secret=ABCD&digits=99")]
+    [InlineData("alice?secret=ABCD&period=0")]
+    [InlineData("alice?secret=ABCD&period=-30")]
+    [InlineData("?secret=ABCD")]                              // no account name
+    [InlineData("Example:?secret=ABCD")]
+    [InlineData("%20?secret=ABCD")]                           // blank account name
+    [InlineData("Example:alice:admin?secret=ABCD")]           // a second colon makes the label ambiguous
+    [InlineData("Example:alice%3Aadmin?secret=ABCD")]         // escaped or not
+    [InlineData("alice?secret=ABCD&issuer=ACME%3AEU")]
+    public void ParseUri_ValueBuildUriRefuses_ThrowsFormatException(string labelAndQuery)
+        => Assert.Throws<FormatException>(() => CreateService().ParseUri("otpauth://totp/" + labelAndQuery));
+
+    [Theory]
+    [InlineData(4, 1)]
+    [InlineData(9, int.MaxValue)]
+    public void BuildThenParse_BoundaryValues_RoundTrip(int digits, int periodSeconds)
+    {
+        var service = CreateService();
+        var parsed = service.ParseUri(service.BuildUri(Params(null, "alice", Secret, digits, periodSeconds)));
+
+        Assert.Null(parsed.Issuer);
+        Assert.Equal("alice", parsed.AccountName);
+        Assert.Equal(digits, parsed.Digits);
+        Assert.Equal(periodSeconds, parsed.PeriodSeconds);
+    }
+
+    // Without this check the account name "alice:admin" came back as issuer "alice", account "admin".
+    [Theory]
+    [InlineData(null, "alice:admin")]
+    [InlineData("Example", "alice:admin")]
+    [InlineData("ACME:EU", "alice")]
+    public void BuildUri_ColonInIssuerOrAccountName_ThrowsArgumentException(string? issuer, string accountName)
+        => Assert.Contains("colon", Assert.Throws<ArgumentException>(
+            () => CreateService().BuildUri(Params(issuer, accountName, Secret))).Message);
+
     [Fact]
     public void ParseUri_Null_Throws()
     {

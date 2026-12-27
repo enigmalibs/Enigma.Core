@@ -39,14 +39,10 @@ public sealed class OtpProvisioningService : IOtpProvisioningService
         if (parameters is null) throw new ArgumentNullException(nameof(parameters));
         if (parameters.Secret is null)
             throw new ArgumentNullException(nameof(parameters), "The secret must not be null.");
-        if (string.IsNullOrWhiteSpace(parameters.AccountName))
-            throw new ArgumentException("Account name must not be null or blank.", nameof(parameters));
-        if (parameters.Digits < MinDigits || parameters.Digits > MaxDigits)
-            throw new ArgumentOutOfRangeException(nameof(parameters), parameters.Digits,
-                $"Digits must be between {MinDigits} and {MaxDigits}.");
-        if (parameters.PeriodSeconds <= 0)
-            throw new ArgumentOutOfRangeException(nameof(parameters), parameters.PeriodSeconds,
-                "Period must be greater than zero.");
+        if (FindProblem(parameters) is var (message, outOfRangeValue))
+            throw outOfRangeValue is null
+                ? new ArgumentException(message, nameof(parameters))
+                : new ArgumentOutOfRangeException(nameof(parameters), outOfRangeValue, message);
 
         var algorithmName = AlgorithmToString(parameters.Algorithm);
         var hasIssuer = !string.IsNullOrEmpty(parameters.Issuer);
@@ -115,7 +111,11 @@ public sealed class OtpProvisioningService : IOtpProvisioningService
         var digits = ParseIntParam(query, "digits", 6);
         var period = ParseIntParam(query, "period", 30);
 
-        return new OtpAuthParameters(issuer, accountName, secret, digits, period, algorithm);
+        var parameters = new OtpAuthParameters(issuer, accountName, secret, digits, period, algorithm);
+        if (FindProblem(parameters) is var (message, _))
+            throw new FormatException(message);
+
+        return parameters;
     }
 
     /// <inheritdoc />
@@ -126,6 +126,26 @@ public sealed class OtpProvisioningService : IOtpProvisioningService
                 $"Secret size must be at least {MinSecretSize} bytes.");
 
         return RandomUtils.GenerateRandomBytes(sizeBytes);
+    }
+
+    // The rules a provisioning URI has to satisfy, shared by both directions so that ParseUri accepts exactly what
+    // BuildUri can produce. Returns null when there is no problem; the offending value accompanies a range problem.
+    private static (string Message, object? OutOfRangeValue)? FindProblem(OtpAuthParameters parameters)
+    {
+        if (string.IsNullOrWhiteSpace(parameters.AccountName))
+            return ("Account name must not be null or blank.", null);
+        // The label is "issuer:account", and the Key URI format forbids a colon inside either part, escaped or not:
+        // the reader could not tell which one is the separator.
+        if (parameters.AccountName.IndexOf(':') >= 0)
+            return ("Account name must not contain a colon.", null);
+        if (parameters.Issuer is not null && parameters.Issuer.IndexOf(':') >= 0)
+            return ("Issuer must not contain a colon.", null);
+        if (parameters.Digits is < MinDigits or > MaxDigits)
+            return ($"Digits must be between {MinDigits} and {MaxDigits}.", parameters.Digits);
+        if (parameters.PeriodSeconds <= 0)
+            return ("Period must be greater than zero.", parameters.PeriodSeconds);
+
+        return null;
     }
 
     private static Dictionary<string, string> ParseQuery(string query)

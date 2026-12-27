@@ -1,6 +1,6 @@
 # CODE-REVIEW-3701 — [Medium] Validate otpauth URIs on parse
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-3701-otpauth-validation`
 **Run:** review/2026-12-27-review-fixes
