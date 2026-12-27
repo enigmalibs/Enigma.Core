@@ -6,7 +6,7 @@
   <ItemGroup>
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageVersion Include="System.Buffers" Version="4.6.1" />
-    <PackageVersion Include="PolySharp" Version="1.16.0" />
+    <PackageVersion Include="PolySharp" Version="1.17.1" />
   </ItemGroup>
   <!-- Tests (MTP-native). No Microsoft.NET.Test.Sdk, and no coverlet.collector: that is a VSTest data
        collector, which Microsoft.Testing.Platform does not host, so it would silently collect nothing. -->

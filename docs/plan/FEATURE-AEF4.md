@@ -1,6 +1,6 @@
 # FEATURE-AEF4 — Release v3.0.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-aef4-release-300`
 **Run:** feature/2026-12-27-release-300
