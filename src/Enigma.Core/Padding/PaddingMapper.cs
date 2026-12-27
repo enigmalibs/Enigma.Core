@@ -12,7 +12,9 @@ internal static class PaddingMapper
 {
     /// <summary>Creates the padder for <paramref name="scheme"/>, ready for use.</summary>
     /// <param name="scheme">The padding scheme; must not be <see cref="PaddingScheme.None"/>.</param>
-    internal static IBlockCipherPadding CreatePadding(PaddingScheme scheme)
+    /// <param name="paramName">The name of the caller's parameter the scheme came from, for the exception.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="scheme"/> has no padder.</exception>
+    internal static IBlockCipherPadding CreatePadding(PaddingScheme scheme, string paramName)
     {
         switch (scheme)
         {
@@ -33,7 +35,7 @@ internal static class PaddingMapper
                 return new X923Padding();
 
             default:
-                throw new ArgumentException($"Unsupported padding scheme {scheme}", nameof(scheme));
+                throw new ArgumentOutOfRangeException(paramName, scheme, "Unsupported padding scheme.");
         }
     }
 }

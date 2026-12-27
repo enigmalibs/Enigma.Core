@@ -65,7 +65,7 @@ public class PaddingServiceFactoryTests
         var service = _factory.CreatePkcs7Service();
 
         // 17 bytes is not a whole number of 16-byte blocks.
-        Assert.Throws<System.ArgumentException>(() => service.Unpad(new byte[17], 16));
+        Assert.Equal("data", Assert.Throws<System.ArgumentException>(() => service.Unpad(new byte[17], 16)).ParamName);
     }
 
     // The last block of every case is 0x55 filler ending with the listed bytes.

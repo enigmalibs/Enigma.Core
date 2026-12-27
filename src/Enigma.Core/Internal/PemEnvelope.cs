@@ -62,6 +62,7 @@ internal static class PemEnvelope
     // PBES2 salt length. 16 bytes is the PKCS#5 recommendation and what OpenSSL emits.
     private const int SaltSizeBytes = 16;
 
+    private const string MalformedPrivateKeyMessage = "The private-key PEM is malformed.";
     private const string PasswordRequiredMessage = "The private-key PEM is encrypted; a password is required.";
     private const string DecryptionFailedMessage =
         "The private-key PEM could not be decrypted; the password may be incorrect.";
@@ -132,7 +133,7 @@ internal static class PemEnvelope
         {
             using var reader = new StringReader(pem);
             return new OpenSslPemReader(reader).ReadObject();
-        }, paramName);
+        }, "The public-key PEM is malformed.", paramName);
 
         // The traditional OpenSSL RSA envelope decodes to a key pair rather than a bare key, so a public key can
         // arrive either way. Arm order matters: a key pair's Private half is not a valid answer here.
@@ -163,7 +164,7 @@ internal static class PemEnvelope
                     ? new OpenSslPemReader(reader)
                     : new OpenSslPemReader(reader, new CharArrayPasswordFinder(password));
                 return pemReader.ReadObject();
-            }, paramName);
+            }, MalformedPrivateKeyMessage, paramName);
 
         // As in ReadPublicKey, the traditional OpenSSL RSA envelope decodes to a key pair; unwrap it first.
         return obj switch
@@ -185,10 +186,10 @@ internal static class PemEnvelope
 
         return ReadMappingFailures(() =>
         {
-            var encryptedKeyInfo = ParseEncryptedPrivateKeyInfo(content, paramName);
+            var encryptedKeyInfo = EncryptedPrivateKeyInfo.GetInstance(content);
             var keyInfo = DecryptPrivateKeyInfo(password, encryptedKeyInfo);
             return PrivateKeyFactory.CreateKey(keyInfo);
-        }, paramName);
+        }, MalformedPrivateKeyMessage, paramName);
     }
 
     // A wrong passphrase decrypts to random bytes, and about one in 256 of those still ends in valid PKCS#7
@@ -207,25 +208,11 @@ internal static class PemEnvelope
         }
     }
 
-    // BouncyCastle reports a payload that is not a well-formed EncryptedPrivateKeyInfo as a bare ArgumentException
-    // with no parameter name; re-wrapping it keeps the "malformed PEM names the offending parameter" contract.
-    private static EncryptedPrivateKeyInfo ParseEncryptedPrivateKeyInfo(byte[] content, string paramName)
-    {
-        try
-        {
-            return EncryptedPrivateKeyInfo.GetInstance(content);
-        }
-        catch (ArgumentException ex)
-        {
-            throw new ArgumentException("The private-key PEM is malformed.", paramName, ex);
-        }
-    }
-
     /// <summary>
     /// Runs a BouncyCastle PEM read and maps its failure modes onto the library's exception contract. This is the
     /// only such mapping, and the branch order is load-bearing.
     /// </summary>
-    private static object? ReadMappingFailures(Func<object?> read, string paramName)
+    private static object? ReadMappingFailures(Func<object?> read, string malformedMessage, string paramName)
     {
         try
         {
@@ -250,10 +237,16 @@ internal static class PemEnvelope
         // Everything structural: a truncated envelope, invalid base64, and deliberately also
         // Org.BouncyCastle.OpenSsl.EncryptionException (an IOException raised for an unrecognised DEK-Info
         // cipher) — an unknown cipher header is a defect in the PEM, not a failed decryption. Keep this arm
-        // separate from the PemException arm above.
-        catch (IOException ex)
+        // separate from the PemException arm above. ArgumentException and InvalidCastException come from DER that
+        // does not have the expected structure; the former names a parameter of BouncyCastle's, not the caller's.
+        catch (Exception ex) when (ex is IOException or ArgumentException or InvalidCastException)
         {
-            throw new ArgumentException("The private-key PEM is malformed.", paramName, ex);
+            throw new ArgumentException(malformedMessage, paramName, ex);
+        }
+        // Well-formed, but the algorithm of the key, or of its encryption, is unknown to BouncyCastle.
+        catch (SecurityUtilityException ex)
+        {
+            throw new ArgumentException("The PEM uses an algorithm that is not supported.", paramName, ex);
         }
     }
 

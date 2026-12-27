@@ -37,6 +37,9 @@ Changes since 2.0.0, collected here for the next release's notes.
   This covers `RsaKey.ImportPrivateKeyPem` and the ML-DSA and ML-KEM PEM services.
 - `IPaddingService.Unpad` throws `CryptographicException` for corrupt padding instead of leaking a
   BouncyCastle exception type, and now also rejects a padding length larger than one block.
+- Importing a malformed public-key PEM throws an `ArgumentException` that names `pem` and speaks of the public
+  key, and a key of an unknown algorithm no longer leaks a BouncyCastle exception type.
+- An undefined `PaddingScheme` throws `ArgumentOutOfRangeException` for `padding` in ECB and CBC mode.
 - Decoding invalid hexadecimal text throws `FormatException`, like Base64 and Base32, instead of
   `IOException` or `IndexOutOfRangeException`.
 - The byte, length-value and tag-length-value stream extensions check their arguments before touching the

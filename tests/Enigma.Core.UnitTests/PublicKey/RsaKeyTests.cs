@@ -309,6 +309,16 @@ public class RsaKeyTests(RsaKeyFixture keys)
         Assert.Equal(keys.PublicKeyPem, derivedPublicPem);
     }
 
+    // Turns the rsaEncryption OID (1.2.840.113549.1.1.1) into one that nothing defines.
+    private static string WithUnknownAlgorithm(string pem)
+    {
+        var fields = System.Security.Cryptography.PemEncoding.Find(pem);
+        var der = Convert.FromBase64String(pem[fields.Base64Data]);
+        byte[] rsaEncryption = [0x06, 0x09, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01];
+        der[der.AsSpan().IndexOf(rsaEncryption) + rsaEncryption.Length - 1] = 0x7F;
+        return System.Security.Cryptography.PemEncoding.WriteString(pem[fields.Label], der);
+    }
+
     // ---- argument guards ----
 
     [Fact]
@@ -327,6 +337,33 @@ public class RsaKeyTests(RsaKeyFixture keys)
     [InlineData("-----BEGIN PUBLIC KEY-----\nnot base64!!\n-----END PUBLIC KEY-----")]
     public void ImportPublicKeyPem_EmptyOrMalformedPem_ThrowsArgumentExceptionNamingThePem(string pem)
         => Assert.Equal("pem", Assert.Throws<ArgumentException>(() => RsaKey.ImportPublicKeyPem(pem)).ParamName);
+
+    // The envelope is fine but its content is not a public key. BouncyCastle's own exceptions name its internal
+    // parameters ("obj", "seq") or are of a type of its own.
+    [Theory]
+    [InlineData("AQID")]       // not DER
+    [InlineData("MAMCAQU=")]   // a SEQUENCE holding one INTEGER
+    [InlineData("MIIB")]       // DER cut off after its header
+    public void ImportPublicKeyPem_MalformedContent_ThrowsArgumentExceptionAboutThePublicKey(string base64)
+    {
+        var exception = Assert.Throws<ArgumentException>(
+            () => RsaKey.ImportPublicKeyPem($"-----BEGIN PUBLIC KEY-----\n{base64}\n-----END PUBLIC KEY-----"));
+
+        Assert.Equal("pem", exception.ParamName);
+        Assert.Contains("public-key", exception.Message);
+        Assert.DoesNotContain("private", exception.Message);
+    }
+
+    [Fact]
+    public void ImportKeyPem_UnknownKeyAlgorithm_ThrowsArgumentExceptionNamingThePem()
+    {
+        var publicPem = WithUnknownAlgorithm(RsaKey.ImportPublicKeyPem(keys.PublicKeyPem).ExportPublicKeyPem());
+
+        var exception = Assert.Throws<ArgumentException>(() => RsaKey.ImportPublicKeyPem(publicPem));
+
+        Assert.Equal("pem", exception.ParamName);
+        Assert.Contains("not supported", exception.Message);
+    }
 
     [Theory]
     [InlineData("")]

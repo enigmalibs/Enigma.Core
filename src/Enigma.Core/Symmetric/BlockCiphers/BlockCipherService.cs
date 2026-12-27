@@ -201,13 +201,13 @@ public sealed class BlockCipherService : IBlockCipherService
                 var ecb = new EcbBlockCipher(engine);
                 return padding == PaddingScheme.None
                     ? new BufferedBlockCipher(ecb)
-                    : new PaddedBufferedBlockCipher(ecb, PaddingMapper.CreatePadding(padding));
+                    : new PaddedBufferedBlockCipher(ecb, PaddingMapper.CreatePadding(padding, nameof(padding)));
 
             case BlockCipherMode.Cbc:
                 var cbc = new CbcBlockCipher(engine);
                 return padding == PaddingScheme.None
                     ? new BufferedBlockCipher(cbc)
-                    : new PaddedBufferedBlockCipher(cbc, PaddingMapper.CreatePadding(padding));
+                    : new PaddedBufferedBlockCipher(cbc, PaddingMapper.CreatePadding(padding, nameof(padding)));
 
             case BlockCipherMode.Ctr:
                 return new BufferedBlockCipher(new SicBlockCipher(engine));

@@ -22,7 +22,12 @@ public sealed class PaddingService : IPaddingService
     // Internal so only the factory (same assembly) can construct a service; the PaddingScheme -> BC
     // padding mapping (and any BouncyCastle type it touches) never becomes part of the public API
     // surface (principle 1 — BouncyCastle stays hidden).
-    internal PaddingService(PaddingScheme scheme) => _scheme = scheme;
+    internal PaddingService(PaddingScheme scheme)
+    {
+        // Created once here only to reject an unsupported scheme at construction rather than at the first use.
+        _ = PaddingMapper.CreatePadding(scheme, nameof(scheme));
+        _scheme = scheme;
+    }
 
     /// <inheritdoc />
     public byte[] Pad(byte[] data, int blockSize)
@@ -35,7 +40,7 @@ public sealed class PaddingService : IPaddingService
         var paddedData = new byte[data.Length + paddingLength];
         Array.Copy(data, 0, paddedData, 0, data.Length);
 
-        var padder = PaddingMapper.CreatePadding(_scheme);
+        var padder = PaddingMapper.CreatePadding(_scheme, nameof(_scheme));
         padder.AddPadding(paddedData, data.Length);
 
         return paddedData;
@@ -48,7 +53,7 @@ public sealed class PaddingService : IPaddingService
         if (blockSize is < 1 or > byte.MaxValue)
             throw new ArgumentException($"Invalid block size {blockSize}", nameof(blockSize));
         if (data.Length % blockSize != 0 || data.Length < blockSize)
-            throw new ArgumentException($"Invalid padded data length {data.Length}");
+            throw new ArgumentException($"Invalid padded data length {data.Length}", nameof(data));
 
         var paddingLength = CountPadding(data, blockSize);
 
@@ -65,7 +70,7 @@ public sealed class PaddingService : IPaddingService
         int paddingLength;
         try
         {
-            paddingLength = PaddingMapper.CreatePadding(_scheme).PadCount(data);
+            paddingLength = PaddingMapper.CreatePadding(_scheme, nameof(_scheme)).PadCount(data);
         }
         catch (InvalidCipherTextException ex)
         {
