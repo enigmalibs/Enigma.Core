@@ -11,6 +11,10 @@ Changes since 2.0.0, collected here for the next release's notes.
   yet valid, or has no `nextUpdate`, and for a certificate issued by another authority than the CRL.
   These used to return `false`. A new overload takes the time at which the CRL must be current; it is a
   new interface member, so your own implementations and test doubles must add it.
+- `IX509CertificateService.IssueCertificate` throws `ArgumentException` when the issuer key does not belong
+  to the issuer certificate or that certificate is not a CA. It and `GenerateSelfSignedCertificate` also
+  refuse a validity period that does not end after it starts. Each used to produce a certificate that
+  could never validate.
 - `IOtpProvisioningService.ParseUri` throws `FormatException` for what `BuildUri` would refuse: digits
   outside 4–9, a non-positive period, or no account name. Both methods now also refuse a colon in the
   issuer or account name, which the Key URI format forbids; such names used to come back split wrongly.

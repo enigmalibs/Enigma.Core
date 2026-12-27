@@ -33,6 +33,7 @@ public sealed class X509CertificateService : IX509CertificateService
     {
         if (subjectDistinguishedName is null) throw new ArgumentNullException(nameof(subjectDistinguishedName));
         if (privateKey is null) throw new ArgumentNullException(nameof(privateKey));
+        RequireValidityPeriod(notBefore, notAfter);
 
         var subject = X509CertUtils.ParseDistinguishedName(subjectDistinguishedName, nameof(subjectDistinguishedName));
         var signingKey = RequirePrivate(privateKey, nameof(privateKey));
@@ -85,6 +86,7 @@ public sealed class X509CertificateService : IX509CertificateService
     public string IssueCertificate(string certificateSigningRequestPem, string issuerCertificatePem, RsaKey issuerPrivateKey, DateTimeOffset notBefore, DateTimeOffset notAfter, RsaSignatureAlgorithm signatureAlgorithm = RsaSignatureAlgorithm.Sha256WithRsa, X509CertificateOptions? options = null)
     {
         if (issuerPrivateKey is null) throw new ArgumentNullException(nameof(issuerPrivateKey));
+        RequireValidityPeriod(notBefore, notAfter);
 
         var csr = X509CertUtils.ReadCsr(certificateSigningRequestPem, nameof(certificateSigningRequestPem));
         if (!VerifyCsr(csr))
@@ -92,6 +94,16 @@ public sealed class X509CertificateService : IX509CertificateService
 
         var issuerCertificate = X509CertUtils.ReadCertificate(issuerCertificatePem, nameof(issuerCertificatePem));
         var issuerSigningKey = RequirePrivate(issuerPrivateKey, nameof(issuerPrivateKey));
+
+        // Either mistake yields a well-formed certificate that no chain validation will ever accept, and the only
+        // later symptom is a bare "false" from ValidateChain. Refuse it here, where the cause is still known.
+        if (!X509CertUtils.IsCertificateAuthority(issuerCertificate))
+            throw new ArgumentException(
+                "The issuer certificate is not a certificate authority (no CA basic constraint).", nameof(issuerCertificatePem));
+        if (!X509CertUtils.CertifiesKey(issuerCertificate, X509CertUtils.DerivePublicKey(issuerSigningKey)))
+            throw new ArgumentException(
+                "The private key does not belong to the issuer certificate.", nameof(issuerPrivateKey));
+
         var csrInfo = csr.GetCertificationRequestInfo();
 
         var generator = new X509V3CertificateGenerator();
@@ -230,6 +242,12 @@ public sealed class X509CertificateService : IX509CertificateService
     /// <inheritdoc />
     public string ImportCertificateFromDer(byte[] derEncodedCertificate)
         => X509CertUtils.WritePem(X509CertUtils.ReadCertificateFromDer(derEncodedCertificate, nameof(derEncodedCertificate)));
+
+    private static void RequireValidityPeriod(DateTimeOffset notBefore, DateTimeOffset notAfter)
+    {
+        if (notAfter <= notBefore)
+            throw new ArgumentException("The end of the validity period must be later than its start.", nameof(notAfter));
+    }
 
     // An expired CRL may be missing revocations published since, and a replayed one always is, so neither may answer
     // "not revoked". RFC 5280 makes nextUpdate mandatory; without it there is no way to tell.

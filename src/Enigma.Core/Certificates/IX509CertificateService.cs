@@ -29,7 +29,7 @@ public interface IX509CertificateService
     /// <param name="options">Optional X.509 v3 extensions (CA flag, key usage, subject alternative names) to embed, or <see langword="null"/> to embed none.</param>
     /// <returns>The self-signed certificate, PEM-encoded.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="subjectDistinguishedName"/> or <paramref name="privateKey"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="subjectDistinguishedName"/> is malformed, or <paramref name="privateKey"/> holds only a public key.</exception>
+    /// <exception cref="ArgumentException"><paramref name="subjectDistinguishedName"/> is malformed, <paramref name="privateKey"/> holds only a public key, or <paramref name="notAfter"/> is not later than <paramref name="notBefore"/>.</exception>
     string GenerateSelfSignedCertificate(string subjectDistinguishedName, RsaKey privateKey, DateTimeOffset notBefore, DateTimeOffset notAfter, RsaSignatureAlgorithm signatureAlgorithm = RsaSignatureAlgorithm.Sha256WithRsa, X509CertificateOptions? options = null);
 
     /// <summary>Generates a PKCS#10 certificate signing request (CSR) for the given subject and key.</summary>
@@ -57,7 +57,11 @@ public interface IX509CertificateService
     /// <param name="options">Optional X.509 v3 extensions (CA flag, key usage, subject alternative names) to embed on the issued certificate, or <see langword="null"/> to embed none.</param>
     /// <returns>The issued certificate, PEM-encoded.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="issuerPrivateKey"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">An input PEM is empty or malformed, or <paramref name="issuerPrivateKey"/> holds only a public key.</exception>
+    /// <exception cref="ArgumentException">
+    /// An input PEM is empty or malformed; <paramref name="issuerPrivateKey"/> holds only a public key or does not
+    /// belong to the issuer certificate; the issuer certificate is not a certificate authority; or
+    /// <paramref name="notAfter"/> is not later than <paramref name="notBefore"/>.
+    /// </exception>
     /// <exception cref="System.Security.Cryptography.CryptographicException">The CSR's own signature is invalid.</exception>
     string IssueCertificate(string certificateSigningRequestPem, string issuerCertificatePem, RsaKey issuerPrivateKey, DateTimeOffset notBefore, DateTimeOffset notAfter, RsaSignatureAlgorithm signatureAlgorithm = RsaSignatureAlgorithm.Sha256WithRsa, X509CertificateOptions? options = null);
 

@@ -214,6 +214,23 @@ internal static class X509CertUtils
         throw new ArgumentException("The PKCS#12 archive contains no key entry with a certificate.", paramName);
     }
 
+    /// <summary>Whether a certificate carries the basic constraint that makes it a certificate authority.</summary>
+    internal static bool IsCertificateAuthority(X509Certificate certificate) => certificate.GetBasicConstraints() >= 0;
+
+    /// <summary>Whether <paramref name="publicKey"/> is the key <paramref name="certificate"/> was issued for.</summary>
+    internal static bool CertifiesKey(X509Certificate certificate, AsymmetricKeyParameter publicKey)
+    {
+        try
+        {
+            return publicKey.Equals(certificate.GetPublicKey());
+        }
+        // BouncyCastle cannot decode a key of an algorithm it does not know, which is then certainly another key.
+        catch (SecurityUtilityException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Reads the descriptive fields (identity, serial, validity, algorithm, version, thumbprint and the CA/KeyUsage/SAN extensions) from a certificate.</summary>
     internal static CertificateInfo ExtractInfo(X509Certificate certificate) => new()
     {
@@ -225,7 +242,7 @@ internal static class X509CertUtils
         SignatureAlgorithm = certificate.SigAlgName,
         Version = certificate.Version,
         Thumbprint = ComputeThumbprint(certificate),
-        IsCertificateAuthority = certificate.GetBasicConstraints() >= 0,
+        IsCertificateAuthority = IsCertificateAuthority(certificate),
         KeyUsage = FromBcKeyUsage(certificate.GetKeyUsage()),
         SubjectAlternativeNames = ExtractSubjectAlternativeNames(certificate),
     };

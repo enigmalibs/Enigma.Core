@@ -219,6 +219,12 @@ string leafPem = certificates.IssueCertificate(
 bool trusted = certificates.ValidateChain(leafPem, new[] { caCertPem });
 ```
 
+`IssueCertificate` refuses, with `ArgumentException`, inputs whose result could never
+validate: an issuer key that does not belong to the issuer certificate, an issuer
+certificate without the CA basic constraint (set `IsCertificateAuthority = true` when you
+create it), and a validity period that does not end after it starts.
+`GenerateSelfSignedCertificate` checks the validity period too.
+
 When there are untrusted intermediates between the leaf and a trusted root, pass
 them as the third argument so the chain can be built:
 

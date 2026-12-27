@@ -1,6 +1,6 @@
 # CODE-REVIEW-549A — [Medium] Check issuance inputs agree
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-549a-issuance-inputs`
 **Run:** review/2026-12-27-review-fixes
