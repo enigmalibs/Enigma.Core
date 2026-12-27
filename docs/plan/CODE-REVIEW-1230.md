@@ -1,6 +1,6 @@
 # CODE-REVIEW-1230 — [Low] Name extensions by receiver type
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-1230-extension-class-names`
 **Run:** review/2026-12-27-review-fixes

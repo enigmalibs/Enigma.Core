@@ -29,6 +29,9 @@ Changes since 2.0.0, collected here for the next release's notes.
   `IChecksumServiceFactory` have one member, `Create`. The named methods, such as `CreateAesService`, are now
   extension methods in the same namespace: calls compile unchanged where that namespace is imported, but must
   be recompiled. Your own implementations and test doubles must implement `Create` instead.
+- The extension classes are named after the type they extend: `StreamExtensions` replaces the nine
+  `StreamExtensions<Type>` classes, and `ByteArrayExtensions` and `StringExtensions` replace
+  `EncodingExtensions`. Code that uses the extension syntax compiles unchanged, but must be recompiled.
 - `GenerateRsaKey` throws `ArgumentOutOfRangeException` below 2048 bits. Existing smaller keys still import
   and work.
 - `ExportPkcs12` protects the key and the certificates with AES-256-CBC and PBKDF2-HMAC-SHA256 instead of

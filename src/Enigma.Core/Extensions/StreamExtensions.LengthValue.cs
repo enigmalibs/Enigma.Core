@@ -5,13 +5,8 @@ using System.Threading.Tasks;
 
 namespace Enigma.Core.Extensions;
 
-/// <summary>
-/// Length-Value stream extensions
-/// </summary>
-public static class StreamExtensionsLengthValue
+public static partial class StreamExtensions
 {
-    private const int DefaultMaxLength = 10 * 1024 * 1024; // 10 MB
-
     /// <summary>
     /// Stream extensions
     /// </summary>

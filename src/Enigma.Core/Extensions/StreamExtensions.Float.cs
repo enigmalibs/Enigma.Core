@@ -6,10 +6,7 @@ using System.Threading.Tasks;
 
 namespace Enigma.Core.Extensions;
 
-/// <summary>
-/// Float stream extensions
-/// </summary>
-public static class StreamExtensionsFloat
+public static partial class StreamExtensions
 {
     /// <summary>
     /// Stream extensions

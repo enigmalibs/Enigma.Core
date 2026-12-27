@@ -5,10 +5,7 @@ using System.Threading.Tasks;
 
 namespace Enigma.Core.Extensions;
 
-/// <summary>
-/// Double stream extensions
-/// </summary>
-public static class StreamExtensionsDouble
+public static partial class StreamExtensions
 {
     /// <summary>
     /// Stream extensions

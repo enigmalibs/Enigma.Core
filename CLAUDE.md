@@ -59,7 +59,7 @@ src/Enigma.Core/                     The library
   Asymmetric/PublicKey/              RSA (encryption, signing, PEM)
   Asymmetric/Pqc/                    ML-KEM, ML-DSA (+ PEM serialization per family)
   Certificates/                      X.509 generation, CSR, issuance, chain validation, CRL, PKCS#12/DER, info
-  Extensions/                        EncodingExtensions, StreamExtensions (typed sync/async stream I/O)
+  Extensions/                        ByteArrayExtensions, StringExtensions, StreamExtensions (typed sync/async stream I/O)
   Internal/                          Cross-category internals (PemEnvelope: the one PEM/PBES2 implementation)
   Utils/                             RandomUtils, CryptoDefaults
 tests/Enigma.Core.UnitTests/         xUnit v3 test suite (mirrors the src category layout)

@@ -6,7 +6,7 @@ namespace Enigma.Core.UnitTests.Extensions;
 
 /// <summary>
 /// Foundation covers only the <see cref="System.Text.Encoding"/>-backed half of
-/// <c>EncodingExtensions</c>: the UTF-8-default contract and the explicit-encoding helpers. The
+/// <see cref="ByteArrayExtensions"/> and <see cref="StringExtensions"/>: the UTF-8-default contract and the explicit-encoding helpers. The
 /// Base64/Hex/Base32 round-trip tests move to the Encoding feature, where those services are
 /// implemented (they throw <see cref="System.NotImplementedException"/> as stubs here).
 /// </summary>
