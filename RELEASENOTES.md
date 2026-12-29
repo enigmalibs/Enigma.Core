@@ -1,3 +1,26 @@
+# Enigma.Core v3.0.1 Release Notes
+
+A packaging release: **the NuGet package now has an icon**, shown on nuget.org and in package managers. The
+library's code is that of 3.0.0, so nothing changes for an application that already uses 3.0.0.
+
+**Coming from 2.x?** The breaking changes of 3.0.0 apply. Read *Breaking Changes & Migration* in the 3.0.0 section
+below before upgrading.
+
+## Dependencies
+
+- Unchanged: **BouncyCastle.Cryptography 2.7.0**, and `System.Buffers` 4.6.1 on .NET Standard 2.0 only.
+
+## Compatibility
+
+- Target frameworks are unchanged: **.NET Standard 2.0** and **.NET 10.0**.
+- No public API is added, removed or changed.
+
+## Version
+
+- Release: **3.0.1**.
+
+---
+
 # Enigma.Core v3.0.0 Release Notes
 
 A MAJOR release that ships the outcome of a full review of the library. **Most code compiles unchanged, but

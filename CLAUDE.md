@@ -67,6 +67,7 @@ src/Enigma.Core/                     The library; at its root: CryptoDefaults, R
 tests/Enigma.Core.UnitTests/         xUnit v3 test suite (mirrors the src category layout)
   Api/                               Public-surface guard tests (incl. BouncyCastleIsolationTests)
   Infrastructure/                    Shared test helpers (incl. the BouncyCastleIsolation reflection walk)
+packaging/icon/                      The NuGet package icon (PackageIcon), copied from the Branding repository
 docs/                                Guides, samples, and the dev-workflow tracking artifacts
 ```
 
