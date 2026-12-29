@@ -3,21 +3,23 @@
     <OutputType>Library</OutputType>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <PackageId>Enigma.Core</PackageId>
-    <Version>3.0.0</Version>
+    <Version>3.0.1</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Title>Enigma.Core — .NET Cryptography Library</Title>
     <Description>A modern, service- and factory-oriented .NET cryptography library built on BouncyCastle, designed for dependency injection. Provides block ciphers (AES, DES, 3DES, Blowfish, Twofish, Serpent, Camellia, CAST5, IDEA, SEED, ARIA, SM4) with ECB/CBC/CTR/GCM (incl. AAD) modes, stream ciphers (ChaCha20, ChaCha20-RFC7539, Salsa20), RSA (PKCS#1 v1.5 &amp; OAEP encryption, signing, PEM) over a reusable RsaKey handle, post-quantum cryptography (ML-DSA and ML-KEM, each with key PEM import/export and optional PBES2 encryption), X.509 certificates (generation, CSR, issuance, chain validation, CRL revocation, PKCS#12/DER import-export), hashing (MD5, SHA-1, SHA-256, SHA-512, SHA-3), HMAC, CRC checksums (CRC-16 ARC/CCITT-FALSE/XMODEM/MODBUS/KERMIT and CRC-32 ISO-HDLC/CRC-32C, for error detection only), one-time passwords (HOTP/TOTP with otpauth provisioning), key derivation (PBKDF2, Argon2), padding schemes, and data encoding (Base64, Base32, Hex).</Description>
     <PackageTags>enigma cryptography bouncycastle aes chacha20 salsa20 rsa pqc ml-dsa ml-kem pem x509 certificate csr pfx sha hash hmac crc crc16 crc32 checksum otp hotp totp base32 pbkdf2 argon2 encryption signing dotnet</PackageTags>
+    <PackageIcon>enigma-core-128.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
     <RepositoryUrl>https://github.com/enigmalibs/Enigma.Core</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/enigmalibs/Enigma.Core</PackageProjectUrl>
-    <PackageReleaseNotes>BREAKING: recompile when you upgrade; an assembly built against 2.x fails at run time on 3.0.0. The block-cipher, stream-cipher, hash, HMAC and checksum factory interfaces now have one member, Create(algorithm). The named methods, such as CreateAesService, are extension methods in the same namespaces: calls compile unchanged, but your own implementations and test doubles must implement Create. The extension classes are renamed after the type they extend. IX509CertificateService combines four smaller interfaces and has a new IsRevoked overload. Stricter checks: IsRevoked throws for a stale or foreign CRL instead of returning false, IssueCertificate refuses an issuer that is not a CA or whose key does not match, GenerateRsaKey refuses keys below 2048 bits, and ParseUri refuses what BuildUri could not produce. ExportPkcs12 now uses AES-256 and PBKDF2-SHA256, which Windows Server 2016 and earlier cannot open. The net8.0 target is gone; .NET 8 applications get the .NET Standard 2.0 build, with the same API. Keys, archives and encrypted data written by 2.0.0 still load. Targets netstandard2.0/net10.0 on BouncyCastle 2.7.0. See RELEASENOTES.md for the full details.</PackageReleaseNotes>
+    <PackageReleaseNotes>3.0.1 adds the package icon. The code, the public API, the dependencies and the target frameworks are those of 3.0.0, so nothing changes when you upgrade from 3.0.0. Upgrading from 2.x is BREAKING: recompile everything that uses Enigma.Core, because an assembly built against 2.x fails at run time on 3.x. Your own implementations and test doubles of the algorithm factory interfaces must implement Create, and IsRevoked, IssueCertificate, GenerateRsaKey and ParseUri now refuse input they used to accept. Keys, archives and encrypted data written by 2.0.0 still load. See RELEASENOTES.md for the full details.</PackageReleaseNotes>
   </PropertyGroup>
-  <!-- Package README and LICENSE files, packed at the nupkg root. Paths are relative to this csproj
-       at src/Enigma.Core/; PackageReadmeFile/PackageLicenseFile above reference them by file name. -->
+  <!-- Package icon, README and LICENSE files, packed at the nupkg root. Paths are relative to this csproj
+       at src/Enigma.Core/; PackageIcon/PackageReadmeFile/PackageLicenseFile above reference them by file name. -->
   <ItemGroup>
+    <None Include="..\..\packaging\icon\enigma-core-128.png" Pack="true" PackagePath="\" />
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\LICENSE.md" Pack="true" PackagePath="\" />
   </ItemGroup>
