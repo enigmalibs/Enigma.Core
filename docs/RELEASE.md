@@ -42,8 +42,8 @@ git pull
 ## 3. Tag the release
 
 Match the repo's existing tag convention — run `git tag` to see how prior releases were tagged (bare `X.Y.Z`
-vs. `vX.Y.Z`). Prior releases here are tagged **bare** (`1.0.0`, `1.1.0`, `2.0.0`), so continue with a
-bare `X.Y.Z` tag. Tag the merge commit and push the tag:
+vs. `vX.Y.Z`). Prior releases here are tagged **bare** (`1.0.0`, `1.1.0`, `2.0.0`, `3.0.0`), so continue
+with a bare `X.Y.Z` tag. Tag the merge commit and push the tag:
 
 ```bash
 git tag X.Y.Z
@@ -60,8 +60,9 @@ dotnet pack src/Enigma.Core/Enigma.Core.csproj -c Release -o ./artifacts
 ```
 
 This writes `./artifacts/Enigma.Core.X.Y.Z.nupkg`. Confirm the version in the filename matches the tag, and
-(optionally) inspect the package contents — it should bundle `README.md` and `LICENSE.md` and declare the
-expected dependency floors (BouncyCastle.Cryptography 2.7.0; System.Buffers on netstandard2.0).
+(optionally) inspect the package contents — it should bundle `README.md`, `LICENSE.md` and the icon
+`enigma-core-128.png`, and declare the expected dependency floors (BouncyCastle.Cryptography 2.7.0;
+System.Buffers on netstandard2.0).
 
 ## 5. Push to NuGet
 

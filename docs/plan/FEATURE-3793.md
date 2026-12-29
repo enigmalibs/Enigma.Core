@@ -1,6 +1,6 @@
 # FEATURE-3793 — Release v3.0.1 with a package icon
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-3793-release-301`
 **Run:** feature/2026-12-29-release-301
