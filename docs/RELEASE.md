@@ -53,14 +53,19 @@ git push origin X.Y.Z
 ## 4. Pack
 
 `GeneratePackageOnBuild` is **off** for this library, so no `.nupkg` is produced on an ordinary build — pack
-explicitly in Release to get the artifact you publish:
+with the script for your platform, from any directory:
 
 ```bash
-dotnet pack src/Enigma.Core/Enigma.Core.csproj -c Release -o ./artifacts
+packaging/pack.sh        # Linux, macOS
+packaging\pack.bat       # Windows, from a cmd prompt (packaging\pack.ps1 from PowerShell)
 ```
 
-This writes `./artifacts/Enigma.Core.X.Y.Z.nupkg`. Confirm the version in the filename matches the tag, and
-(optionally) inspect the package contents — it should bundle `README.md`, `LICENSE.md` and the icon
+**The script starts with `git clean -dxf`**, so the package is built from tracked files alone: commit or move
+anything git does not track first, because it is deleted. That includes the older packages in `artifacts/`. It
+then runs `dotnet pack` in Release.
+
+This writes `./artifacts/Enigma.Core.X.Y.Z.nupkg` and nothing else. Confirm the version in the filename matches
+the tag, and (optionally) inspect the package contents — it should bundle `README.md`, `LICENSE.md` and the icon
 `enigma-core-128.png`, and declare the expected dependency floors (BouncyCastle.Cryptography 2.7.0;
 System.Buffers on netstandard2.0).
 

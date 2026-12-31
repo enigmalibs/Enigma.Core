@@ -1,6 +1,6 @@
 # FEATURE-3135 — NuGet packaging scripts
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-3135-pack-scripts`
 **Run:** feature/2026-12-31-pack-scripts

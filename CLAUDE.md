@@ -67,6 +67,8 @@ src/Enigma.Core/                     The library; at its root: CryptoDefaults, R
 tests/Enigma.Core.UnitTests/         xUnit v3 test suite (mirrors the src category layout)
   Api/                               Public-surface guard tests (incl. BouncyCastleIsolationTests)
   Infrastructure/                    Shared test helpers (incl. the BouncyCastleIsolation reflection walk)
+packaging/                           pack.sh / pack.ps1 / pack.bat — clean the repository and pack into artifacts/
+                                     (they run `git clean -dxf`: never run them with uncommitted new files)
 packaging/icon/                      The NuGet package icon (PackageIcon), copied from the Branding repository
 docs/                                Guides, samples, and the dev-workflow tracking artifacts
 ```
@@ -94,7 +96,7 @@ dotnet build Enigma.Core.slnx -c Release
 # Run the full test suite (Microsoft.Testing.Platform runner, per global.json)
 dotnet test --solution Enigma.Core.slnx -c Release
 
-# Produce the NuGet package
+# Produce the NuGet package (a release uses packaging/pack.sh, which deletes every untracked file first)
 dotnet pack src/Enigma.Core/Enigma.Core.csproj -c Release -o ./artifacts
 ```
 
