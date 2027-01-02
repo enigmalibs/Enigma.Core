@@ -33,7 +33,8 @@ container. BouncyCastle powers the implementations but never leaks onto the publ
 - **Hashing** — MD5, SHA-1, SHA-256, SHA-512, and SHA-3.
 - **HMAC** — HMAC-SHA1, HMAC-SHA256, and HMAC-SHA512.
 - **One-time passwords** — HOTP (RFC 4226), TOTP (RFC 6238), and `otpauth://` provisioning URIs.
-- **Key derivation** — PBKDF2 (four PRFs) and Argon2 (Argon2d/i/id).
+- **Key derivation** — PBKDF2 (four PRFs) and Argon2 (Argon2d/i/id) for passwords, and HKDF (RFC 5869)
+  to derive keys from a secret: extract, expand, or both in one call.
 - **Encoding** — Base64, Base32 (RFC 4648), and hexadecimal.
 - **Checksums** — CRC-16 (ARC, CCITT-FALSE, XMODEM, MODBUS, KERMIT) and CRC-32 (ISO-HDLC, CRC-32C),
   as bytes or as a `uint`, over buffers or streams. Error detection only, in their own namespace so

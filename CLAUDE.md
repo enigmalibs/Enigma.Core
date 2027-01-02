@@ -53,7 +53,7 @@ src/Enigma.Core/                     The library; at its root: CryptoDefaults, R
   Padding/                           None, PKCS#7, ISO 7816-4, ISO 10126-2, ANSI X9.23
   Hashing/Hash/                      MD5, SHA-1, SHA-256, SHA-512, SHA-3
   Hashing/Hmac/                      HMAC-SHA1/256/512
-  KeyDerivation/                     PBKDF2, Argon2
+  KeyDerivation/                     PBKDF2, Argon2, HKDF
   Encoding/                          Base64, Base32, Hex
   Checksum/                          CRC-16 (ARC, CCITT-FALSE, XMODEM, MODBUS, KERMIT), CRC-32 (ISO-HDLC, CRC-32C)
   Otp/                               HOTP, TOTP, otpauth:// provisioning
