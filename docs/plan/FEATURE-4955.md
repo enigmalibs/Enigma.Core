@@ -1,6 +1,6 @@
 # FEATURE-4955 — HKDF key derivation (RFC 5869)
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Run:** feature/2027-01-02-hkdf-release-310
 
@@ -65,7 +65,7 @@ public sealed class HkdfServiceFactory : IHkdfServiceFactory { }
 
 ## PHASE01 — HKDF service, factory and tests
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 
