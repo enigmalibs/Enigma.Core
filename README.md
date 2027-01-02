@@ -8,11 +8,10 @@ algorithm is exposed through the same small pattern — create a factory, ask it
 need, call the operation — and the factory interfaces register cleanly in any dependency-injection
 container. BouncyCastle powers the implementations but never leaks onto the public surface.
 
-> **What's new in 3.0** — breaking: recompile when you upgrade. The algorithm factories have one
-> `Create` method that takes an enum, and the named methods such as `CreateAesService` are extension
-> methods over it, so most calls compile unchanged. Revocation, certificate issuance and RSA key
-> generation now refuse unsafe input, PKCS#12 archives use AES-256, and the .NET 8.0 target is gone.
-> Data written by 2.0 still loads. See `RELEASENOTES.md` in the repository.
+> **What's new in 3.1** — HKDF (RFC 5869) joins PBKDF2 and Argon2: derive one key, or one key per
+> purpose, from a secret you already hold. Nothing breaks when you upgrade from 3.0. Coming from 2.x,
+> recompile: 3.0 gave the algorithm factories a single `Create` method and made several calls refuse
+> unsafe input. See `RELEASENOTES.md` in the repository.
 
 ## Features
 
@@ -33,7 +32,8 @@ container. BouncyCastle powers the implementations but never leaks onto the publ
 - **Hashing** — MD5, SHA-1, SHA-256, SHA-512, and SHA-3.
 - **HMAC** — HMAC-SHA1, HMAC-SHA256, and HMAC-SHA512.
 - **One-time passwords** — HOTP (RFC 4226), TOTP (RFC 6238), and `otpauth://` provisioning URIs.
-- **Key derivation** — PBKDF2 (four PRFs) and Argon2 (Argon2d/i/id).
+- **Key derivation** — PBKDF2 (four PRFs) and Argon2 (Argon2d/i/id) for passwords, and HKDF (RFC 5869)
+  to derive keys from a secret: extract, expand, or both in one call.
 - **Encoding** — Base64, Base32 (RFC 4648), and hexadecimal.
 - **Checksums** — CRC-16 (ARC, CCITT-FALSE, XMODEM, MODBUS, KERMIT) and CRC-32 (ISO-HDLC, CRC-32C),
   as bytes or as a `uint`, over buffers or streams. Error detection only, in their own namespace so

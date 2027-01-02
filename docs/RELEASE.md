@@ -42,7 +42,7 @@ git pull
 ## 3. Tag the release
 
 Match the repo's existing tag convention — run `git tag` to see how prior releases were tagged (bare `X.Y.Z`
-vs. `vX.Y.Z`). Prior releases here are tagged **bare** (`1.0.0`, `1.1.0`, `2.0.0`, `3.0.0`), so continue
+vs. `vX.Y.Z`). Prior releases here are tagged **bare** (`1.0.0`, `1.1.0`, `2.0.0`, `3.0.0`, `3.0.1`), so continue
 with a bare `X.Y.Z` tag. Tag the merge commit and push the tag:
 
 ```bash
