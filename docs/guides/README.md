@@ -24,7 +24,8 @@ usage samples** — and every snippet targets the real public API.
 
 ## Key derivation
 
-- [Key derivation](key-derivation.md) — PBKDF2 (four PRFs) and Argon2 (Argon2d/i/id).
+- [Key derivation](key-derivation.md) — PBKDF2 (four PRFs) and Argon2 (Argon2d/i/id) for passwords;
+  HKDF (RFC 5869) to derive keys from a secret.
 
 ## Asymmetric cryptography
 
