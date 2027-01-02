@@ -79,4 +79,4 @@ records in `docs/done/<ID>.md`. Row order is the work order (append new items la
 | FEATURE-4955     | HKDF key derivation (RFC 5869)                                                | DONE   | docs/plan/FEATURE-4955.md     |
 | - PHASE01        | HKDF service, factory and tests                                               | DONE   | (in FEATURE-4955.md)          |
 | - PHASE02        | HKDF guide and documentation                                                  | DONE   | (in FEATURE-4955.md)          |
-| FEATURE-23C5     | Release v3.1.0                                                                | TODO   | docs/plan/FEATURE-23C5.md     |
+| FEATURE-23C5     | Release v3.1.0                                                                | DONE   | docs/plan/FEATURE-23C5.md     |

@@ -1,3 +1,54 @@
+# Enigma.Core v3.1.0 Release Notes
+
+A MINOR release that adds **HKDF**, the HMAC-based key derivation function of RFC 5869, to the key-derivation
+category. Nothing else changes: an application built against 3.0.x runs on 3.1.0 as it is.
+
+**Coming from 2.x?** The breaking changes of 3.0.0 apply. Read *Breaking Changes & Migration* in the 3.0.0 section
+below before upgrading.
+
+## New Features
+
+- **HKDF (RFC 5869)**, in `Enigma.Core.KeyDerivation`. `HkdfServiceFactory` creates an `IHkdfService`:
+  - `DeriveKey` derives a key from a secret, an optional salt and an optional label, in one call;
+  - `Extract` and `Expand` are its two steps on their own, to derive several keys from one secret: extract once,
+    then expand once per label;
+  - the hash is chosen per call with `HkdfHash`: SHA-256 by default, SHA-384, SHA-512, and SHA-1 for interoperability
+    with existing protocols.
+- **The limits of the RFC are enforced.** A key longer than 255 times the output size of the hash, and a pseudorandom
+  key shorter than that output, are refused with an argument exception instead of giving an output that looks valid.
+- **HKDF is for a secret that is already strong**, such as the shared secret of a key exchange, a random master key or
+  the output of Argon2. It has no work factor, so it does not replace Argon2 or PBKDF2 for a password. The
+  key-derivation guide, `docs/guides/key-derivation.md`, shows how to combine them.
+
+```csharp
+using Enigma.Core.Extensions;
+using Enigma.Core.KeyDerivation;
+using Enigma.Core.Utils;
+
+IHkdfService hkdf = new HkdfServiceFactory().CreateHkdfService();
+
+byte[] secret = RandomUtils.GenerateRandomBytes(32); // stands for a secret you already hold
+byte[] key = hkdf.DeriveKey(secret, salt: null, info: "my-app/v1/encryption".GetUtf8Bytes(), keySizeBytes: 32);
+```
+
+## Dependencies
+
+- Unchanged: **BouncyCastle.Cryptography 2.7.0**, and `System.Buffers` 4.6.1 on .NET Standard 2.0 only. HKDF uses what
+  BouncyCastle 2.7.0 already provides.
+
+## Compatibility
+
+- Target frameworks are unchanged: **.NET Standard 2.0** and **.NET 10.0**.
+- The public API only grows, by five types in `Enigma.Core.KeyDerivation`: `IHkdfService`, `IHkdfServiceFactory`,
+  `HkdfService`, `HkdfServiceFactory` and `HkdfHash`. No existing type or member is removed or changed, so nothing
+  needs recompiling when you come from 3.0.x.
+
+## Version
+
+- Release: **3.1.0**.
+
+---
+
 # Enigma.Core v3.0.1 Release Notes
 
 A packaging release: **the NuGet package now has an icon**, shown on nuget.org and in package managers. The

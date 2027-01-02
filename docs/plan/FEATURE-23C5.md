@@ -1,6 +1,6 @@
 # FEATURE-23C5 — Release v3.1.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-hkdf-release-310
 
